@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">RYONS</string>
+    <string name="menu_play">PLAY</string>
+    <string name="menu_resume">RESUME</string>
+    <string name="menu_character">CHARACTER</string>
+    <string name="menu_settings">SETTINGS</string>
+    <string name="menu_exit">EXIT</string>
+    <string name="menu_map">CITY MAP</string>
+    <string name="menu_save">SAVE GAME</string>
+    <string name="menu_main">MAIN MENU</string>
+    <string name="paused_title">PAUSED</string>
+    <string name="tagline">OPEN WORLD CITY</string>
+</resources>

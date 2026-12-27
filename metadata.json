@@ -1,0 +1,6 @@
+{
+  "name": "RYONS",
+  "description": "An immersive 3D open-world city exploration and adventure game featuring distinct districts, day-night cycle, realistic pedestrians, ambient traffic, enterable interiors, and customizable outfits.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
