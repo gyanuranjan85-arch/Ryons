@@ -134,7 +134,9 @@ class NpcSystem {
             val pDist = hypot(a.x - playerX, a.z - playerZ)
 
             if (a.ejectedTimer <= 0f && pDist > 170f) {
-                respawnAroundPlayer(a, playerX, playerZ, 70f, 142f)
+                // after a jump across the map refill the streets nearby, otherwise appear out of sight
+                if (pDist > 320f) respawnAroundPlayer(a, playerX, playerZ, 8f, 80f)
+                else respawnAroundPlayer(a, playerX, playerZ, 60f, 140f)
                 continue
             }
 

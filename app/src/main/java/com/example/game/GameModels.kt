@@ -207,7 +207,7 @@ data class OutfitStyle(
 ) {
     companion object {
         val ALL: List<OutfitStyle> = listOf(
-            OutfitStyle("urban_noir", "Noir Bomber", 0, 0xFF1F2630.toInt(), 0xFF566070.toInt(), 0xFF171B22.toInt(), 0xFFE6E3DC.toInt(), 0xFFE2B86A.toInt(), 0xFF1C1714.toInt(), 0xFFCF9E7E.toInt(), 0),
+            OutfitStyle("urban_noir", "Noir Bomber", 0, 0xFF46566E.toInt(), 0xFFC9CED6.toInt(), 0xFF3A4356.toInt(), 0xFFE6E3DC.toInt(), 0xFFE2B86A.toInt(), 0xFF1C1714.toInt(), 0xFFCF9E7E.toInt(), 0),
             OutfitStyle("coastal_linen", "Coastal Sand", 250, 0xFFC5B090.toInt(), 0xFFF0EDE6.toInt(), 0xFF1E2D45.toInt(), 0xFF7D5638.toInt(), 0xFF4FB0C6.toInt(), 0xFF3A291F.toInt(), 0xFFD9AE90.toInt(), 1),
             OutfitStyle("olive_field", "Field Olive", 400, 0xFF3D5040.toInt(), 0xFFA6523E.toInt(), 0xFF2B2E33.toInt(), 0xFFE6DCC9.toInt(), 0xFFE6A24C.toInt(), 0xFF1C1714.toInt(), 0xFFBD8868.toInt(), 2),
             OutfitStyle("horizon_tech", "Cobalt Shell", 600, 0xFF214E84.toInt(), 0xFFC2CCD8.toInt(), 0xFF181C24.toInt(), 0xFFD8DFE8.toInt(), 0xFF58C48A.toInt(), 0xFF28201B.toInt(), 0xFFCB9979.toInt(), 0),

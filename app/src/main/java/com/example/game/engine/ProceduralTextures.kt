@@ -92,7 +92,7 @@ class ProceduralTextures(private val texScale: Int = 1) {
         pbrWhite = register(PbrTextureSet(white, flatNormal, neutralOrm, defaultRoughness = 0.65f, defaultMetallic = 0.05f, normalStrength = 0f))
 
         // Reserve handles instantly with representative solid base colors so frame #1 looks clean immediately!
-        pbrAsphalt = register(reservePbr(Color.rgb(48, 50, 54), 0.80f, 0.0f, 0.95f, 0.92f, 0.0f))
+        pbrAsphalt = register(reservePbr(Color.rgb(78, 80, 84), 0.95f, 0.0f, 0.16f, 0.92f, 0.0f))
         asphalt = pbrAsphalt.albedoId
 
         pbrSidewalk = register(reservePbr(Color.rgb(168, 166, 161), 0.78f, 0.0f, 0.90f, 0.72f, 0.0f))

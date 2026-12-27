@@ -127,7 +127,7 @@ object StreetBuilder {
 
     private fun shop(m: MeshBuilder, s: MeshBuilder, f: Face, u: Float, unit: Float, type: Int) {
         val frame = 0xFF2B2F36.toInt()
-        val glass = 0xFF27465A.toInt()
+        val glass = 0xFF3F6C84.toInt()
         val accent = AWNING[type]
         val half = unit / 2 - 0.15f
 
@@ -141,10 +141,13 @@ object StreetBuilder {
         f.box(m, winU, 1.55f, 0.16f, 0.06f, 2.3f, 0.05f, frame)
         // goods on two shelves behind the pane
         val items = (winW / 0.55f).toInt().coerceIn(2, 7)
+        for (shelf in floatArrayOf(0.62f, 1.36f)) f.box(m, winU, shelf, 0.17f, winW - 0.1f, 0.05f, 0.06f, 0xFFB9A98C.toInt())
         for (k in 0 until items) {
             val gu = winU - winW / 2 + winW * (k + 0.5f) / items
-            f.box(m, gu, 0.78f, 0.16f, 0.30f, 0.34f, 0.05f, GOODS[(k + type) % GOODS.size], 0.12f)
-            f.box(m, gu, 1.46f, 0.16f, 0.24f, 0.26f, 0.05f, GOODS[(k * 3 + type) % GOODS.size], 0.12f)
+            val tall = 0.26f + ((k * 5 + type) % 4) * 0.08f
+            val short = 0.20f + ((k * 3 + type) % 3) * 0.07f
+            f.box(m, gu, 0.65f + tall / 2, 0.17f, 0.22f, tall, 0.05f, GOODS[(k + type) % GOODS.size], 0.12f)
+            f.box(m, gu + 0.08f, 1.39f + short / 2, 0.17f, 0.30f, short, 0.05f, GOODS[(k * 3 + type) % GOODS.size], 0.12f)
         }
         val doorU = u + half - 0.75f
         f.box(m, doorU, 1.28f, 0.13f, 1.25f, 2.5f, 0.08f, frame)

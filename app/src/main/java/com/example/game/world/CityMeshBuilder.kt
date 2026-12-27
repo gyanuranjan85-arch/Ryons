@@ -159,7 +159,7 @@ object CityMeshBuilder {
 
         chunks.add(TexturedChunk(grassBuilder.build(), tex.grass, specPower = 0.08f, maxDist = 3600f, alwaysDraw = true, castsShadow = false))
         chunks.add(TexturedChunk(soilBuilder.build(), tex.soil, specPower = 0.12f, maxDist = 3600f, alwaysDraw = true, castsShadow = false))
-        chunks.add(TexturedChunk(asphaltBuilder.build(), tex.asphalt, specPower = 0.48f, maxDist = 3600f, alwaysDraw = true, castsShadow = false))
+        chunks.add(TexturedChunk(asphaltBuilder.build(), tex.asphalt, specPower = 0.10f, maxDist = 3600f, alwaysDraw = true, castsShadow = false))
         chunks.add(TexturedChunk(sidewalkBuilder.build(), tex.sidewalk, specPower = 0.18f, maxDist = 3600f, alwaysDraw = true, castsShadow = false))
         chunks.add(TexturedChunk(plazaBuilder.build(), tex.plazaStone, specPower = 0.24f, maxDist = 1800f, alwaysDraw = true, castsShadow = false))
         chunks.add(TexturedChunk(marbleBuilder.build(), tex.marbleFloor, specPower = 0.85f, maxDist = 1200f, alwaysDraw = true, castsShadow = false))
@@ -272,13 +272,12 @@ object CityMeshBuilder {
         val cells = 160
         val step = 22.5f
         val n = cells + 1
-        val h = FloatArray(n * n) {
-            val x = -1800f + (it % n) * step
-            val z = -1800f + (it / n) * step
+        // Keep the ground above the water wherever people can walk (they are stopped 1.5 m out).
+        fun heightAt(x: Float, z: Float): Float {
             val raw = TerrainSystem.rawTerrainHeight(x, z)
-            // The mesh is coarse (22.5 m), so keep the shoreline above the water wherever people can walk.
-            if (TerrainSystem.waterDistance(x, z) > -2f) maxOf(raw, -0.45f) else raw
+            return if (TerrainSystem.waterDistance(x, z) > -2f) maxOf(raw, -0.45f) else raw
         }
+        val h = FloatArray(n * n) { heightAt(-1800f + (it % n) * step, -1800f + (it / n) * step) }
         val urban = setOf("commercial", "downtown", "government", "residential")
         for (cz in 0 until 8) for (cx in 0 until 8) {
             val grass = MeshBuilder(2400)
@@ -311,8 +310,31 @@ object CityMeshBuilder {
                     target.tri(ax, ay, az, ax / 12f, az / 12f, bx, by, bz, bx / 12f, bz / 12f, qx, qy, qz, qx / 12f, qz / 12f,
                         nx, ny, nz, MeshBuilder.red(c), MeshBuilder.green(c), MeshBuilder.blue(c))
                 }
-                tri(x0, h00, z0, x0, h01, z1, x1, h11, z1)
-                tri(x0, h00, z0, x1, h11, z1, x1, h10, z0)
+                // Cells crossing a shoreline are split finer so beaches and river banks follow the water.
+                var wLo = Float.MAX_VALUE; var wHi = -Float.MAX_VALUE
+                for (v in 0..2) for (u in 0..2) {
+                    val w = TerrainSystem.waterDistance(x0 + u * step * 0.5f, z0 + v * step * 0.5f)
+                    if (w < wLo) wLo = w
+                    if (w > wHi) wHi = w
+                }
+                if (wLo < -2f && wHi > -2f) {
+                    val parts = 5
+                    val sub = step / parts
+                    val hs = FloatArray((parts + 1) * (parts + 1)) {
+                        heightAt(x0 + (it % (parts + 1)) * sub, z0 + (it / (parts + 1)) * sub)
+                    }
+                    for (v in 0 until parts) for (u in 0 until parts) {
+                        val ax = x0 + u * sub; val az = z0 + v * sub
+                        val bx = ax + sub; val bz = az + sub
+                        val a00 = hs[v * (parts + 1) + u]; val a10 = hs[v * (parts + 1) + u + 1]
+                        val a01 = hs[(v + 1) * (parts + 1) + u]; val a11 = hs[(v + 1) * (parts + 1) + u + 1]
+                        tri(ax, a00, az, ax, a01, bz, bx, a11, bz)
+                        tri(ax, a00, az, bx, a11, bz, bx, a10, az)
+                    }
+                } else {
+                    tri(x0, h00, z0, x0, h01, z1, x1, h11, z1)
+                    tri(x0, h00, z0, x1, h11, z1, x1, h10, z0)
+                }
             }
             fun add(m: MeshBuilder, t: Int, spec: Float) {
                 if (m.vertexCount > 0) chunks.add(TexturedChunk(m.build(), t, specPower = spec, maxDist = 3600f, alwaysDraw = true, castsShadow = false))
