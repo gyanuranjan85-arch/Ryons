@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.opengl.GLES20
+import com.example.game.world.StreetBuilder.SIGN_LABELS
 import android.opengl.GLUtils
 import kotlin.math.abs
 import kotlin.math.floor
@@ -58,6 +59,8 @@ class ProceduralTextures(private val texScale: Int = 1) {
     val woodFloor: Int
     val softShadow: Int
     val softGlow: Int
+    /** Signboard atlas, see StreetBuilder.SIGN_LABELS. */
+    val signs: Int
 
     // Full PBR texture bundles
     val flatNormal: Int
@@ -130,9 +133,36 @@ class ProceduralTextures(private val texScale: Int = 1) {
 
         softShadow = uploadBitmap(createSoftRadial(0xFF000000.toInt(), 0.72f), repeat = false)
         softGlow = uploadBitmap(createSoftRadial(0xFFFFFFFF.toInt(), 1.0f), repeat = false)
+        signs = uploadBitmap(buildSignAtlas(), repeat = false)
+        register(PbrTextureSet(signs, flatNormal, neutralOrm, defaultRoughness = 0.6f, normalStrength = 0f))
     }
 
     /** Upgrades one full PBR texture set (Albedo + Sobel Normal + ORM) per call in-place. */
+    private fun buildSignAtlas(): Bitmap {
+        val bmp = Bitmap.createBitmap(512, 1024, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bmp)
+        val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        val text = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = android.graphics.Paint.Align.CENTER
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+        val backs = intArrayOf(0xFF1F5C3A.toInt(), 0xFF8E3F25.toInt(), 0xFF4A3024.toInt(), 0xFF7E2029.toInt(), 0xFF1F3A6B.toInt(), 0xFF262A31.toInt())
+        SIGN_LABELS.forEachIndexed { i, label ->
+            val x = (i % 2) * 256f
+            val y = (i / 2) * 64f
+            fill.color = when (i) { 16 -> 0xFFB8312C.toInt(); in 17..21 -> 0xFF2D5FA8.toInt(); else -> backs[i % backs.size] }
+            canvas.drawRect(x, y, x + 256f, y + 64f, fill)
+            fill.color = 0xFFF3EBDA.toInt()
+            canvas.drawRect(x + 8f, y + 54f, x + 248f, y + 57f, fill)
+            text.color = 0xFFF8F3E6.toInt()
+            text.textSize = 40f
+            val w = text.measureText(label)
+            if (w > 232f) text.textSize = 40f * 232f / w
+            canvas.drawText(label, x + 128f, y + 45f, text)
+        }
+        return bmp
+    }
+
     fun stepStreamingUpload(): Boolean {
         if (streamIndex >= 13) return false
         val sz = 128

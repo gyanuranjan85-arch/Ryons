@@ -21,4 +21,4 @@ while read -r name wait extras; do
   shot "$name" "$wait" $extras </dev/null
 done < .github/ci/shots.txt
 adb logcat -d -b crash | tail -150 > ci-out/crash.txt
-adb logcat -d | grep -iE "AndroidRuntime|FATAL|shader|GLES|ryons.*(error|fail)|OutOfMemory|RyonsRenderer" | tail -120 > ci-out/logcat.txt
+adb logcat -d | grep -v HostConnection | grep -iE "AndroidRuntime|FATAL|shader|glError|ryons.*(error|fail)|OutOfMemory|RyonsRenderer" | tail -120 > ci-out/logcat.txt

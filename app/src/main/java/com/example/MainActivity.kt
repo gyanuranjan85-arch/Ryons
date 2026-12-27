@@ -26,6 +26,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.BuildConfig
 import com.example.game.GameScreenState
 import com.example.game.ShopCategory
 import com.example.game.ui.RyonsViewModel
@@ -80,7 +81,7 @@ class MainActivity : ComponentActivity() {
                     intent.getFloatExtra("x", 0f), intent.getFloatExtra("z", 0f), intent.getFloatExtra("yaw", 180f)
                 )
                 viewModel.renderer.setManualHour(intent.getFloatExtra("hour", 14f))
-                viewModel.renderer.joyY = -intent.getFloatExtra("walk", 0f)
+                viewModel.renderer.joyY = intent.getFloatExtra("walk", 0f)
             }
             "character" -> viewModel.openScreen(GameScreenState.CHARACTER)
             "map" -> viewModel.openScreen(GameScreenState.MAP)

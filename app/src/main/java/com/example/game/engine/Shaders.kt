@@ -598,21 +598,30 @@ class WaterShader {
     val uDeepColor = GLES20.glGetUniformLocation(program, "uDeepColor")
     val uRainWetness = GLES20.glGetUniformLocation(program, "uRainWetness")
     val uHdrMode = GLES20.glGetUniformLocation(program, "uHdrMode")
+    val uDetail = GLES20.glGetUniformLocation(program, "uDetail")
     val aPos = GLES20.glGetAttribLocation(program, "aPos")
+    val aColor = GLES20.glGetAttribLocation(program, "aColor")
 
     companion object {
         private const val VERT = """
             attribute vec3 aPos;
+            attribute vec3 aColor;
             uniform mat4 uMvp;
             varying vec3 vWorldPos;
+            varying float vDepth;
             void main() {
                 vWorldPos = aPos;
+                vDepth = aColor.r;
                 gl_Position = uMvp * vec4(aPos, 1.0);
             }
         """
 
         private const val FRAG = """
+            #ifdef GL_FRAGMENT_PRECISION_HIGH
+            precision highp float;
+            #else
             precision mediump float;
+            #endif
             uniform float uTime;
             uniform vec3 uSunDir;
             uniform vec3 uSunColor;
@@ -624,52 +633,86 @@ class WaterShader {
             uniform vec3 uDeepColor;
             uniform float uRainWetness;
             uniform float uHdrMode;
+            uniform float uDetail;
             varying vec3 vWorldPos;
+            varying float vDepth;
 
             ${GlslCommon.ACES_FUNCS}
 
+            float hash(vec2 p) {
+                p = fract(p * vec2(0.3183099, 0.3678794));
+                p += dot(p, p + 19.19);
+                return fract(p.x * p.y * 43.17);
+            }
+            float vnoise(vec2 p) {
+                vec2 i = floor(p);
+                vec2 f = fract(p);
+                f = f * f * (3.0 - 2.0 * f);
+                return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                           mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+            }
+            // Slope of two drifting noise layers: an animated normal map without a texture.
+            vec2 rippleSlope(vec2 p, float t) {
+                vec2 a = p * 0.16 + vec2(t * 0.11, t * 0.07);
+                vec2 b = p * 0.47 + vec2(-t * 0.19, t * 0.23);
+                float e = 0.35;
+                float ha = vnoise(a);
+                float hb = vnoise(b);
+                vec2 s = vec2(vnoise(a + vec2(e, 0.0)) - ha, vnoise(a + vec2(0.0, e)) - ha) * 0.34;
+                s += vec2(vnoise(b + vec2(e, 0.0)) - hb, vnoise(b + vec2(0.0, e)) - hb) * 0.22;
+                return s;
+            }
+
             void main() {
                 vec2 p = vWorldPos.xz;
-                // 4 layered Gerstner-inspired animated swells + rain ripple agitation
-                float ag = 1.0 + uRainWetness * 0.85;
-                float w1 = sin(p.x * 0.22 + p.y * 0.08 + uTime * 0.92);
-                float w2 = cos(p.x * -0.14 + p.y * 0.26 - uTime * 0.78);
-                float w3 = sin(p.x * 0.62 - p.y * 0.54 + uTime * 1.55) * 0.55;
-                float w4 = cos(p.x * 1.35 + p.y * 1.18 - uTime * 2.40) * 0.28 * ag;
-                vec3 n = normalize(vec3((w1 * 0.055 + w3 * 0.045 + w4 * 0.04), 1.0, (w2 * 0.055 - w3 * 0.042 + w4 * 0.035)));
+                vec3 toCam = uCameraPos - vWorldPos;
+                float dist = length(toCam);
+                vec3 v = toCam / max(dist, 0.001);
+                float ag = 1.0 + uRainWetness * 0.9;
+                vec2 slope = vec2(sin(p.x * 0.09 + p.y * 0.04 + uTime * 0.8),
+                                  cos(p.y * 0.11 - p.x * 0.05 - uTime * 0.7)) * 0.025;
+                float detail = uDetail * (1.0 - smoothstep(90.0, 340.0, dist));
+                if (detail > 0.01) slope += rippleSlope(p, uTime) * detail * ag;
+                vec3 n = normalize(vec3(slope.x, 1.0, slope.y));
 
-                vec3 v = normalize(uCameraPos - vWorldPos);
                 float ndotv = max(dot(n, v), 0.001);
-                // Water dielectric Fresnel (F0 = 0.02)
                 float fresnel = 0.02 + 0.98 * pow(max(1.0 - ndotv, 0.0001), 5.0);
 
-                vec3 deepLin = pow(max(uDeepColor, vec3(0.0001)), vec3(2.2));
+                float daylight = clamp(dot(uSunColor, vec3(0.34)), 0.08, 1.0);
+                vec3 shallow = vec3(0.045, 0.23, 0.20) * daylight;
+                vec3 deep = pow(max(uDeepColor, vec3(0.0001)), vec3(2.2));
+                vec3 body = mix(shallow, deep, smoothstep(0.02, 0.75, vDepth));
+
                 vec3 skyLin = pow(max(uSkyColor, vec3(0.0001)), vec3(2.2));
                 vec3 horLin = pow(max(uHorizonColor, vec3(0.0001)), vec3(2.2));
                 vec3 refl = reflect(-v, n);
-                vec3 envRefl = mix(horLin, skyLin * 1.15, smoothstep(0.0, 0.65, max(refl.y, 0.0)));
-                vec3 col = mix(deepLin, envRefl, clamp(fresnel * 1.05 + 0.14, 0.0, 0.94));
+                vec3 env = mix(horLin, skyLin, smoothstep(0.0, 0.5, max(refl.y, 0.0)));
+                vec3 col = mix(body, env, clamp(fresnel + 0.06, 0.0, 0.92));
 
-                // Subtle whitecap crest foam
-                float crest = smoothstep(1.22, 1.85, w1 + w2 + w3);
-                col = mix(col, vec3(0.82, 0.90, 0.95) * (0.4 + 0.6 * uSunColor.r), crest * (0.20 + uRainWetness * 0.15));
-
-                // Crisp HDR GGX solar glint sparkle
                 vec3 l = normalize(uSunDir);
-                vec3 h = normalize(l + v);
-                float ndoth = max(dot(n, h), 0.0001);
-                float spark = pow(ndoth, 140.0) * 3.4 + pow(ndoth, 28.0) * 0.25;
-                col += uSunColor * spark;
+                float ndoth = max(dot(n, normalize(l + v)), 0.0001);
+                col += uSunColor * (pow(ndoth, 320.0) * 4.0 + pow(ndoth, 40.0) * 0.16);
 
-                float dist = length(vWorldPos - uCameraPos);
+                // Two moving bands of foam where the water meets the shore.
+                float shore = 1.0 - smoothstep(0.02, 0.22, vDepth);
+                float foam = 0.0;
+                if (shore > 0.001) {
+                    float wobble = vnoise(p * 0.55 + vec2(uTime * 0.25, -uTime * 0.18));
+                    float band = sin(vDepth * 90.0 - uTime * 1.9 + wobble * 4.0) * 0.5 + 0.5;
+                    foam = shore * smoothstep(0.62, 0.95, band * 0.7 + wobble * 0.5);
+                    foam = max(foam, (1.0 - smoothstep(0.0, 0.05, vDepth)) * 0.8);
+                }
+                col = mix(col, vec3(0.75, 0.80, 0.82) * daylight, foam * 0.75);
+
                 float fog = 1.0 - exp(-pow(max(dist * uFogDensity, 0.0001), 1.48));
                 vec3 fogLin = pow(max(uFogColor, vec3(0.0001)), vec3(2.2));
                 vec3 finalLin = mix(col, fogLin, clamp(fog, 0.0, 0.96));
+                float alpha = clamp(mix(0.55, 0.96, smoothstep(0.0, 0.35, vDepth)) + fresnel * 0.3 + foam * 0.3, 0.0, 0.97);
 
                 if (uHdrMode > 0.5) {
-                    gl_FragColor = vec4(encodeHdr(finalLin), 0.92);
+                    gl_FragColor = vec4(encodeHdr(finalLin), alpha);
                 } else {
-                    gl_FragColor = vec4(toSrgb(acesToneMap(finalLin * 0.92)), 0.92);
+                    gl_FragColor = vec4(toSrgb(acesToneMap(finalLin * 0.92)), alpha);
                 }
             }
         """

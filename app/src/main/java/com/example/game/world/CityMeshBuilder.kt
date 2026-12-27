@@ -172,14 +172,14 @@ object CityMeshBuilder {
         whChunks.values.forEach { chunks.add(TexturedChunk(it.build(), tex.warehouseMetal, specPower = 0.72f, windowGlow = 0.48f, maxDist = 540f)) }
         trimChunks.values.forEach { chunks.add(TexturedChunk(it.build(), tex.white, specPower = 0.34f, maxDist = 580f)) }
 
+        val street = StreetBuilder.build()
+        street.solid.values.forEach { chunks.add(TexturedChunk(it.build(), tex.white, specPower = 0.30f, maxDist = 190f)) }
+        street.signs.values.forEach { chunks.add(TexturedChunk(it.build(), tex.signs, specPower = 0.20f, maxDist = 190f, castsShadow = false)) }
+
         // === 6. REAL OCEAN, CENTRAL WEST->EAST GRAND RIVER, LAKES & RESERVOIR ===
-        val water = MeshBuilder(1024)
-        water.flatGroundQuad(-2600f, 2600f, -2600f, 2600f, TerrainSystem.SEA_Y, 40f, 40f, 0xFF1A6488.toInt())
-        ellipse(water, TerrainSystem.RESERVOIR_CENTER_X, TerrainSystem.RESERVOIR_WATER_Y, TerrainSystem.RESERVOIR_CENTER_Z, TerrainSystem.RESERVOIR_RX + 8f, TerrainSystem.RESERVOIR_RZ + 8f, 0xFF1C7AA0.toInt())
-        ellipse(water, TerrainSystem.ALPINE_LAKE_X, TerrainSystem.ALPINE_LAKE_Y, TerrainSystem.ALPINE_LAKE_Z, TerrainSystem.ALPINE_LAKE_R + 8f, TerrainSystem.ALPINE_LAKE_R * 0.8f + 8f, 0xFF2890B2.toInt())
-        ellipse(water, TerrainSystem.RIDGEVIEW_LAKE_X, TerrainSystem.RIDGEVIEW_LAKE_Y, TerrainSystem.RIDGEVIEW_LAKE_Z, TerrainSystem.RIDGEVIEW_LAKE_R + 7f, TerrainSystem.RIDGEVIEW_LAKE_R * 0.9f + 7f, 0xFF2689AC.toInt())
+        val water = buildWaterMesh()
         val ponds = MeshBuilder(256)
-        for (p in CityLayout.PONDS) ponds.disc(p.cx, -0.08f, p.cz, p.radius, 24, 0xFF287C9C.toInt())
+        for (p in CityLayout.PONDS) ponds.disc(p.cx, -0.08f, p.cz, p.radius, 24, 0xFF730000.toInt())
         return CityGeometry(
             chunks = chunks,
             waterMesh = water.build(),
@@ -189,12 +189,80 @@ object CityMeshBuilder {
         )
     }
 
-    private fun ellipse(m: MeshBuilder, cx: Float, y: Float, cz: Float, rx: Float, rz: Float, color: Int) {
-        val r = MeshBuilder.red(color); val g = MeshBuilder.green(color); val b = MeshBuilder.blue(color)
-        for (i in 0 until 40) {
-            val a0 = i / 40f * 6.2831855f; val a1 = (i + 1) / 40f * 6.2831855f
-            m.tri(cx, y, cz, 0.5f, 0.5f, cx + cos(a1) * rx, y, cz + sin(a1) * rz, 1f, 0f,
-                cx + cos(a0) * rx, y, cz + sin(a0) * rz, 0f, 1f, 0f, 1f, 0f, r, g, b)
+    /**
+     * Water surfaces as a grid so each vertex knows how deep it is (stored in the red channel:
+     * 0 at the shore, 1 in deep water). The water shader turns that into colour, foam and alpha.
+     */
+    private fun buildWaterMesh(): MeshBuilder {
+        val m = MeshBuilder(32000)
+        val seaDepth = { x: Float, z: Float -> (-TerrainSystem.waterDistance(x, z) / 34f).coerceIn(0f, 1f) }
+        val block = 96f
+        val cell = 16f
+        var bz = TerrainSystem.MIN_COORD
+        while (bz < TerrainSystem.MAX_COORD) {
+            var bx = TerrainSystem.MIN_COORD
+            while (bx < TerrainSystem.MAX_COORD) {
+                var allDeep = true
+                var anyWater = false
+                for (j in 0..6) for (i in 0..6) {
+                    val d = TerrainSystem.waterDistance(bx + i * cell, bz + j * cell)
+                    if (d > -40f) allDeep = false
+                    if (d < 10f) anyWater = true
+                }
+                val x1 = minOf(bx + block, TerrainSystem.MAX_COORD)
+                val z1 = minOf(bz + block, TerrainSystem.MAX_COORD)
+                if (allDeep) {
+                    waterQuad(m, bx, bz, x1, z1, TerrainSystem.SEA_Y, 1f, 1f, 1f, 1f)
+                } else if (anyWater) {
+                    var z = bz
+                    while (z < z1) {
+                        var x = bx
+                        while (x < x1) {
+                            val xb = minOf(x + cell, x1); val zb = minOf(z + cell, z1)
+                            if (minOf(
+                                    TerrainSystem.waterDistance(x, z), TerrainSystem.waterDistance(xb, z),
+                                    TerrainSystem.waterDistance(x, zb), TerrainSystem.waterDistance(xb, zb)
+                                ) < 10f
+                            ) {
+                                waterQuad(m, x, z, xb, zb, TerrainSystem.SEA_Y, seaDepth(x, z), seaDepth(xb, z), seaDepth(xb, zb), seaDepth(x, zb))
+                            }
+                            x += cell
+                        }
+                        z += cell
+                    }
+                }
+                bx += block
+            }
+            bz += block
+        }
+        // Open ocean beyond the playable square.
+        val lo = TerrainSystem.MIN_COORD; val hi = TerrainSystem.MAX_COORD; val far = 2800f
+        waterQuad(m, -far, -far, far, lo, TerrainSystem.SEA_Y, 1f, 1f, 1f, 1f)
+        waterQuad(m, -far, hi, far, far, TerrainSystem.SEA_Y, 1f, 1f, 1f, 1f)
+        waterQuad(m, -far, lo, lo, hi, TerrainSystem.SEA_Y, 1f, 1f, 1f, 1f)
+        waterQuad(m, hi, lo, far, hi, TerrainSystem.SEA_Y, 1f, 1f, 1f, 1f)
+
+        lake(m, TerrainSystem.RESERVOIR_CENTER_X, TerrainSystem.RESERVOIR_WATER_Y, TerrainSystem.RESERVOIR_CENTER_Z, TerrainSystem.RESERVOIR_RX + 8f, TerrainSystem.RESERVOIR_RZ + 8f)
+        lake(m, TerrainSystem.ALPINE_LAKE_X, TerrainSystem.ALPINE_LAKE_Y, TerrainSystem.ALPINE_LAKE_Z, TerrainSystem.ALPINE_LAKE_R + 8f, TerrainSystem.ALPINE_LAKE_R * 0.8f + 8f)
+        lake(m, TerrainSystem.RIDGEVIEW_LAKE_X, TerrainSystem.RIDGEVIEW_LAKE_Y, TerrainSystem.RIDGEVIEW_LAKE_Z, TerrainSystem.RIDGEVIEW_LAKE_R + 7f, TerrainSystem.RIDGEVIEW_LAKE_R * 0.9f + 7f)
+        return m
+    }
+
+    private fun waterQuad(m: MeshBuilder, x0: Float, z0: Float, x1: Float, z1: Float, y: Float, d00: Float, d10: Float, d11: Float, d01: Float) {
+        fun v(x: Float, z: Float, d: Float) = m.vertex(x, y, z, 0f, 1f, 0f, 0f, 0f, d, 0f, 0f)
+        v(x0, z0, d00); v(x1, z1, d11); v(x1, z0, d10)
+        v(x0, z0, d00); v(x0, z1, d01); v(x1, z1, d11)
+    }
+
+    /** Elliptical lake: shallow ring at the rim, deep centre. */
+    private fun lake(m: MeshBuilder, cx: Float, y: Float, cz: Float, rx: Float, rz: Float) {
+        fun v(a: Float, k: Float, d: Float) =
+            m.vertex(cx + cos(a) * rx * k, y, cz + sin(a) * rz * k, 0f, 1f, 0f, 0f, 0f, d, 0f, 0f)
+        for (i in 0 until 48) {
+            val a0 = i / 48f * 6.2831855f; val a1 = (i + 1) / 48f * 6.2831855f
+            v(a0, 0f, 1f); v(a1, 0.65f, 0.8f); v(a0, 0.65f, 0.8f)
+            v(a0, 0.65f, 0.8f); v(a1, 0.65f, 0.8f); v(a1, 1f, 0f)
+            v(a0, 0.65f, 0.8f); v(a1, 1f, 0f); v(a0, 1f, 0f)
         }
     }
 

@@ -456,7 +456,7 @@ class RyonsRenderer(
                 }
                 city == null -> {
                     textures?.let { city = CityMeshBuilder.build(it) }
-                    playerRig = ArticulatedCharacterRig(OutfitStyle.byId(currentOutfitId))
+                    playerRig = ArticulatedCharacterRig(OutfitStyle.byId(currentOutfitId), detailed = true)
                 }
                 textures?.isFullyLoaded == false -> {
                     textures?.stepStreamingUpload()
@@ -464,8 +464,12 @@ class RyonsRenderer(
                 postPipeline == null -> {
                     postPipeline = PostProcessPipeline()
                 }
-                npcRigs.size < npcSystem.npcOutfits.size ->
-                    npcRigs.add(ArticulatedCharacterRig(npcSystem.npcOutfits[npcRigs.size]))
+                npcRigs.size < npcSystem.npcOutfits.size -> {
+                    val i = npcRigs.size
+                    npcRigs.add(
+                        ArticulatedCharacterRig(npcSystem.npcOutfits[i], female = i % 2 == 1, build = 0.93f + (i % 3) * 0.065f)
+                    )
+                }
                 carMeshes.size < trafficSystem.carSpecs.size -> {
                     val (type, col) = trafficSystem.carSpecs[carMeshes.size]
                     carMeshes.add(VehicleMesh.build(type, col))
@@ -744,11 +748,11 @@ class RyonsRenderer(
             val rBlend = if (reloadTimer > 0f && currentWeapon.reloadTime > 0f) (1f - reloadTimer / currentWeapon.reloadTime).coerceIn(0f, 1f) else 0f
             playerRig?.draw(
                 ws, vpMatrix, tex.white,
-                playerX, playerY - landRecover * 0.14f, playerZ, playerYaw,
+                playerX, playerY, playerZ, playerYaw,
                 pSpeedRatio, playerAnimPhase, airborne, interactAnim,
                 aimBlend = aimBlend, aimPitchDeg = -camPitch, reloadBlend = rBlend, recoilKick = recoilKick,
                 heldWeapon = if (carjackCarIndex < 0 && currentWeapon != WeaponType.UNARMED) weaponMeshes[currentWeapon] else null,
-                muzzleFlashMesh = muzzleFlashMesh, muzzleFlashAlpha = muzzleFlashAlpha
+                muzzleFlashMesh = muzzleFlashMesh, muzzleFlashAlpha = muzzleFlashAlpha, crouch = landRecover
             )
         }
 
@@ -759,7 +763,7 @@ class RyonsRenderer(
             val a = npcSystem.agents[i]
             if (distSq(a.x, a.z, camX, camZ) > npcCullSq) continue
             val rig = npcRigs.getOrNull(a.outfitIndex) ?: continue
-            val spd = if (a.fleeTimer > 0f) (a.curSpeed / 5.2f).coerceIn(0f, 1f) else (a.curSpeed / 3.8f).coerceIn(0f, 0.62f)
+            val spd = (a.curSpeed / 7.2f).coerceIn(0f, 1f)
             val npcY = TerrainSystem.groundHeight(a.x, a.z)
             rig.draw(ws, vpMatrix, tex.white, a.x, npcY, a.z, a.yaw, spd, a.animPhase, 0f, if (a.ejectedTimer > 0f) 0.9f else 0f, a.scale)
         }
@@ -1095,7 +1099,7 @@ class RyonsRenderer(
             if (id != currentOutfitId || playerRig == null) {
                 currentOutfitId = id
                 playerRig?.release()
-                playerRig = ArticulatedCharacterRig(OutfitStyle.byId(id))
+                playerRig = ArticulatedCharacterRig(OutfitStyle.byId(id), detailed = true)
             }
         }
         pendingWeaponId?.let { wid ->
@@ -1389,8 +1393,9 @@ class RyonsRenderer(
         val targetSpeed = when {
             mag < 0.08f -> 0f
             wantSprint -> 7.6f * mag * boostMult
-            wantAimTurn -> 3.0f * mag * boostMult
-            else -> 3.9f * mag * boostMult
+            wantAimTurn -> 2.4f * mag * boostMult
+            mag < 0.62f -> 1.9f * (mag / 0.62f).coerceAtLeast(0.45f) * boostMult
+            else -> (1.9f + (mag - 0.62f) / 0.38f * 2.5f) * boostMult
         }
         stamina = if (wantSprint) (stamina - dt * 0.14f).coerceAtLeast(0f) else (stamina + dt * 0.24f).coerceAtMost(1f)
 
@@ -1401,14 +1406,14 @@ class RyonsRenderer(
         val moveZ = fwdZ * joyY + rightZ * joyX
         val mLen = hypot(moveX, moveZ)
 
-        val rate = if (targetSpeed > playerSpeed) 9.5f else 13.5f
+        val rate = if (targetSpeed > playerSpeed) 5.0f else 8.0f
         playerSpeed += (targetSpeed - playerSpeed) * (dt * rate).coerceAtMost(1f)
 
         if (mLen > 0.05f && playerSpeed > 0.08f) {
             val nx = moveX / mLen; val nz = moveZ / mLen
             if (!wantAimTurn) {
                 val desiredYaw = Math.toDegrees(atan2(nx.toDouble(), nz.toDouble())).toFloat()
-                playerYaw = lerpAngle(playerYaw, desiredYaw, (dt * 12f).coerceAtMost(1f))
+                playerYaw = lerpAngle(playerYaw, desiredYaw, (dt * 9f).coerceAtMost(1f))
             }
             val stepX = nx * playerSpeed * dt
             val stepZ = nz * playerSpeed * dt
@@ -1438,14 +1443,19 @@ class RyonsRenderer(
                     playerVy = 0f; playerGrounded = true
                 }
             } else {
-                playerY = groundY
+                // ease up and down kerbs instead of popping
+                playerY += (groundY - playerY) * (dt * 18f).coerceAtMost(1f)
                 playerVy = 0f
                 playerGrounded = true
             }
         }
 
         if (playerSpeed > 0.25f && playerGrounded) {
-            playerAnimPhase += dt * playerSpeed * (if (wantSprint) 1.55f else 1.18f)
+            // one gait cycle per stride length, so feet keep pace with the ground
+            val run = ((playerSpeed - 2.3f) / 2.3f).coerceIn(0f, 1f)
+            val sprint = ((playerSpeed - 4.6f) / 2.6f).coerceIn(0f, 1f)
+            val cycle = 1.45f + run * 1.15f + sprint * 0.6f
+            playerAnimPhase += dt * playerSpeed / cycle * 6.2831855f
             footstepAccum += dt * playerSpeed
             if (footstepAccum >= (if (wantSprint) 2.3f else 1.85f)) {
                 footstepAccum = 0f; audio.playFootstep(wantSprint)
@@ -1971,14 +1981,19 @@ class RyonsRenderer(
         GLES20.glUniform3f(ws.uDeepColor, lerp(0.08f, 0.02f, nightFactor), lerp(0.28f, 0.07f, nightFactor), lerp(0.42f, 0.14f, nightFactor))
         GLES20.glUniform1f(ws.uRainWetness, rainWetness)
         GLES20.glUniform1f(ws.uHdrMode, if (hdrMode) 1f else 0f)
+        GLES20.glUniform1f(ws.uDetail, if (settings.graphicsQuality == GraphicsQuality.LOW) 0f else 1f)
         GLES20.glEnableVertexAttribArray(ws.aPos)
+        GLES20.glEnableVertexAttribArray(ws.aColor)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, cityGeo.waterMesh.vboId)
         GLES20.glVertexAttribPointer(ws.aPos, 3, GLES20.GL_FLOAT, false, GlMesh.STRIDE_BYTES, 0)
+        GLES20.glVertexAttribPointer(ws.aColor, 3, GLES20.GL_FLOAT, false, GlMesh.STRIDE_BYTES, 32)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, cityGeo.waterMesh.vertexCount)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, cityGeo.parkPondMesh.vboId)
         GLES20.glVertexAttribPointer(ws.aPos, 3, GLES20.GL_FLOAT, false, GlMesh.STRIDE_BYTES, 0)
+        GLES20.glVertexAttribPointer(ws.aColor, 3, GLES20.GL_FLOAT, false, GlMesh.STRIDE_BYTES, 32)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, cityGeo.parkPondMesh.vertexCount)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
+        GLES20.glDisableVertexAttribArray(ws.aColor)
         GLES20.glDisableVertexAttribArray(ws.aPos)
         GLES20.glDisable(GLES20.GL_BLEND)
     }
