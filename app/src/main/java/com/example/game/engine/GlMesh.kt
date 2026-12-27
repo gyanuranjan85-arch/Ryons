@@ -405,6 +405,9 @@ class MeshBuilder(initialVerts: Int = 256) {
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vbo[0])
         GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, floatCount * 4, buf, GLES20.GL_STATIC_DRAW)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
+        // the GPU has its copy now: free the Java-side vertices straight away
+        data = FloatArray(GlMesh.FLOATS_PER_VERTEX)
+        floatCount = 0
 
         val cx = (minX + maxX) * 0.5f
         val cy = (minY + maxY) * 0.5f

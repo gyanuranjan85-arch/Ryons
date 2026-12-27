@@ -201,7 +201,7 @@ fun TouchControlsLayer(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .testTag("interact_button")
-                                .glassAccentButton(RoundedCornerShape(24.dp))
+                                .glassAccentButton(RoundedCornerShape(4.dp))
                                 .clickable(onClick = onInteract)
                                 .padding(horizontal = 18.dp, vertical = 12.dp)
                         ) {
@@ -391,7 +391,7 @@ private fun DrivingControlsOverlay(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 18.dp)
-                .glassPill(RoundedCornerShape(20.dp), LiquidGlass.CyanGlassRim)
+                .glassPill(RoundedCornerShape(4.dp), LiquidGlass.CyanGlassRim)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Box(
@@ -429,7 +429,7 @@ private fun DrivingControlsOverlay(
                     modifier = Modifier
                         .testTag("camera_toggle_button")
                         .height(48.dp)
-                        .glassPill(RoundedCornerShape(24.dp), if (firstPersonCam) LiquidGlass.GoldGlassFill else LiquidGlass.CyanGlassRim)
+                        .glassPill(RoundedCornerShape(4.dp), if (firstPersonCam) LiquidGlass.GoldGlassFill else LiquidGlass.CyanGlassRim)
                         .clickable(onClick = onToggleCam)
                         .padding(horizontal = 12.dp)
                 ) {
@@ -447,7 +447,7 @@ private fun DrivingControlsOverlay(
                     modifier = Modifier
                         .testTag("exit_vehicle_button")
                         .height(48.dp)
-                        .glassPill(RoundedCornerShape(24.dp))
+                        .glassPill(RoundedCornerShape(4.dp))
                         .clickable(onClick = onExit)
                         .padding(horizontal = 14.dp)
                 ) {
@@ -508,9 +508,9 @@ private fun GlassHoldPedal(
             .testTag(tag)
             .width(widthDp.dp)
             .height(heightDp.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(fill)
-            .border(1.4.dp, rim, RoundedCornerShape(18.dp))
+            .border(1.4.dp, rim, RoundedCornerShape(4.dp))
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {

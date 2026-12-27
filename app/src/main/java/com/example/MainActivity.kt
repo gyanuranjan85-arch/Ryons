@@ -86,6 +86,7 @@ class MainActivity : ComponentActivity() {
             "character" -> viewModel.openScreen(GameScreenState.CHARACTER)
             "map" -> viewModel.openScreen(GameScreenState.MAP)
             "pause" -> viewModel.pauseGame()
+            "settings" -> viewModel.openScreen(GameScreenState.SETTINGS)
         }
     }
 

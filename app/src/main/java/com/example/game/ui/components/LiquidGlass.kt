@@ -11,49 +11,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Shared crystal-specular Liquid Glass surface modifiers for RYONS UI.
- * Combines frosted translucent slate depth, diagonal glossy reflection sheen,
- * and a crisp refractive rim highlight for zero-clutter tactile elegance.
+ * Shared surfaces for the in-game HUD and menus: flat, nearly solid panels with a thin edge,
+ * so they read as game interface rather than glass web cards.
  */
 object LiquidGlass {
-    val SpecularRim = Brush.linearGradient(
-        listOf(
-            Color(0x78FFFFFF),
-            Color(0x1EFFFFFF),
-            Color(0x10A6E3FF),
-            Color(0x45FFE2A3)
-        )
-    )
-
-    val PanelFill = Brush.linearGradient(
-        listOf(
-            Color(0xB80E1726),
-            Color(0x96142236),
-            Color(0xB00A111D)
-        )
-    )
-
-    val SubtleFill = Brush.linearGradient(
-        listOf(
-            Color(0x8E101A2B),
-            Color(0x6E182840)
-        )
-    )
-
-    val GoldGlassFill = Brush.linearGradient(
-        listOf(
-            Color(0xF0F2CE7E),
-            Color(0xE0D4A24E)
-        )
-    )
-
-    val CyanGlassRim = Brush.linearGradient(
-        listOf(
-            Color(0xCC6CE8FF),
-            Color(0x38FFFFFF),
-            Color(0x8838B6FF)
-        )
-    )
+    val SpecularRim = Brush.linearGradient(listOf(Color(0x30FFFFFF), Color(0x30FFFFFF)))
+    val PanelFill = Brush.linearGradient(listOf(Color(0xF0111418), Color(0xF0111418)))
+    val SubtleFill = Brush.linearGradient(listOf(Color(0xCC171B21), Color(0xCC171B21)))
+    val GoldGlassFill = Brush.linearGradient(listOf(Color(0xFFE2B04A), Color(0xFFE2B04A)))
+    val CyanGlassRim = Brush.linearGradient(listOf(Color(0xFF4FB0C6), Color(0xFF4FB0C6)))
 
     fun Modifier.glassPanel(shape: Shape, borderWidth: Dp = 1.dp): Modifier = this
         .clip(shape)
@@ -68,5 +34,5 @@ object LiquidGlass {
     fun Modifier.glassAccentButton(shape: Shape): Modifier = this
         .clip(shape)
         .background(GoldGlassFill)
-        .border(1.dp, Color(0x99FFFFFF), shape)
+        .border(1.dp, Color(0x55000000), shape)
 }

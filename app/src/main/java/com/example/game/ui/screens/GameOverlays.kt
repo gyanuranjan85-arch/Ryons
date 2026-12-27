@@ -1,5 +1,15 @@
 package com.example.game.ui.screens
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Tune
+import com.example.game.ui.components.GameTabBar
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -152,7 +162,7 @@ private fun MenuGlassButton(
     testTag: String,
     onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(4.dp)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -195,7 +205,7 @@ fun ModeSelectOverlay(
             modifier = Modifier
                 .widthIn(max = 580.dp)
                 .fillMaxWidth()
-                .glassPanel(RoundedCornerShape(24.dp))
+                .glassPanel(RoundedCornerShape(4.dp))
                 .padding(22.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -216,7 +226,7 @@ fun ModeSelectOverlay(
                     modifier = Modifier
                         .testTag("mode_single_player")
                         .weight(1f)
-                        .glassPill(RoundedCornerShape(18.dp), LiquidGlass.GoldGlassFill)
+                        .glassPill(RoundedCornerShape(4.dp), LiquidGlass.GoldGlassFill)
                         .clickable(onClick = onSinglePlayer)
                         .padding(18.dp)
                 ) {
@@ -238,9 +248,9 @@ fun ModeSelectOverlay(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(4.dp))
                         .background(Color(0x5A0E1522))
-                        .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(18.dp))
+                        .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(4.dp))
                         .padding(18.dp)
                 ) {
                     Box(
@@ -293,7 +303,7 @@ fun InGameHudOverlay(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .glassPill(RoundedCornerShape(12.dp))
+                        .glassPill(RoundedCornerShape(4.dp))
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -301,7 +311,7 @@ fun InGameHudOverlay(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier
-                            .glassPill(RoundedCornerShape(10.dp))
+                            .glassPill(RoundedCornerShape(4.dp))
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Icon(Icons.Default.Schedule, contentDescription = "Clock", tint = RyonsGold, modifier = Modifier.size(13.dp))
@@ -313,7 +323,7 @@ fun InGameHudOverlay(
                             style = MaterialTheme.typography.labelSmall,
                             color = RyonsTeal,
                             modifier = Modifier
-                                .glassPill(RoundedCornerShape(10.dp))
+                                .glassPill(RoundedCornerShape(4.dp))
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
@@ -323,7 +333,7 @@ fun InGameHudOverlay(
                             style = MaterialTheme.typography.labelSmall,
                             color = if (hud.fps >= 40) RyonsEmerald else RyonsGold,
                             modifier = Modifier
-                                .glassPill(RoundedCornerShape(10.dp))
+                                .glassPill(RoundedCornerShape(4.dp))
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
@@ -336,7 +346,7 @@ fun InGameHudOverlay(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .testTag("active_job_pill")
-                            .glassPill(RoundedCornerShape(14.dp), LiquidGlass.GoldGlassFill)
+                            .glassPill(RoundedCornerShape(4.dp), LiquidGlass.GoldGlassFill)
                             .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
                     ) {
                         Icon(Icons.Default.WorkOutline, contentDescription = "Active job", tint = RyonsGold, modifier = Modifier.size(16.dp))
@@ -388,7 +398,7 @@ fun InGameHudOverlay(
                 Column(
                     horizontalAlignment = Alignment.End,
                     modifier = Modifier
-                        .glassPill(RoundedCornerShape(14.dp))
+                        .glassPill(RoundedCornerShape(4.dp))
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -439,7 +449,7 @@ fun InGameHudOverlay(
                     modifier = Modifier
                         .testTag("hud_weapon_pill")
                         .heightIn(min = 48.dp)
-                        .glassPill(RoundedCornerShape(14.dp), if (hasGun) LiquidGlass.CyanGlassRim else LiquidGlass.SpecularRim)
+                        .glassPill(RoundedCornerShape(4.dp), if (hasGun) LiquidGlass.CyanGlassRim else LiquidGlass.SpecularRim)
                         .clickable(onClick = onCycleWeapon)
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
@@ -480,7 +490,7 @@ fun EventToastBanner(banner: EventBanner?) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
-                        .glassPill(RoundedCornerShape(20.dp), LiquidGlass.CyanGlassRim)
+                        .glassPill(RoundedCornerShape(4.dp), LiquidGlass.CyanGlassRim)
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     Text(it.title.uppercase(), style = MaterialTheme.typography.labelLarge, color = RyonsGold, letterSpacing = 1.sp)
@@ -515,7 +525,7 @@ fun PauseOverlay(
             modifier = Modifier
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
-                .glassPanel(RoundedCornerShape(24.dp))
+                .glassPanel(RoundedCornerShape(4.dp))
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -555,7 +565,7 @@ fun PauseOverlay(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
-                            .glassPill(RoundedCornerShape(12.dp))
+                            .glassPill(RoundedCornerShape(4.dp))
                             .clickable { onTimePreset(preset) }
                             .padding(horizontal = 4.dp)
                     ) {
@@ -574,8 +584,8 @@ fun PauseOverlay(
                             .weight(1f)
                             .heightIn(min = 48.dp)
                             .then(
-                                if (active) Modifier.glassAccentButton(RoundedCornerShape(12.dp))
-                                else Modifier.glassPill(RoundedCornerShape(12.dp))
+                                if (active) Modifier.glassAccentButton(RoundedCornerShape(4.dp))
+                                else Modifier.glassPill(RoundedCornerShape(4.dp))
                             )
                             .clickable { onWeatherPreset(wx) }
                             .padding(horizontal = 4.dp)
@@ -600,7 +610,7 @@ private fun StatChip(label: String, color: Color) {
         style = MaterialTheme.typography.labelMedium,
         color = color,
         modifier = Modifier
-            .glassPill(RoundedCornerShape(10.dp))
+            .glassPill(RoundedCornerShape(4.dp))
             .padding(horizontal = 9.dp, vertical = 5.dp)
     )
 }
@@ -633,7 +643,7 @@ fun CharacterOverlay(
                 .fillMaxHeight()
                 .widthIn(min = 310.dp, max = 380.dp)
                 .padding(14.dp)
-                .glassPanel(RoundedCornerShape(22.dp))
+                .glassPanel(RoundedCornerShape(4.dp))
                 .padding(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -656,7 +666,7 @@ fun CharacterOverlay(
                             .testTag("outfit_${outfit.id}")
                             .heightIn(min = 76.dp)
                             .glassPill(
-                                RoundedCornerShape(14.dp),
+                                RoundedCornerShape(4.dp),
                                 if (equipped) LiquidGlass.GoldGlassFill else LiquidGlass.SpecularRim
                             )
                             .clickable { onSelectOutfit(outfit) }
@@ -699,7 +709,7 @@ fun CharacterOverlay(
                     .testTag("character_done_button")
                     .fillMaxWidth()
                     .height(48.dp)
-                    .glassAccentButton(RoundedCornerShape(14.dp))
+                    .glassAccentButton(RoundedCornerShape(4.dp))
                     .clickable(onClick = onDone)
             ) {
                 Text("DONE", style = MaterialTheme.typography.labelLarge, color = RyonsObsidian, letterSpacing = 2.sp)
@@ -734,7 +744,7 @@ fun SettingsOverlay(
             modifier = Modifier
                 .widthIn(max = 680.dp)
                 .fillMaxWidth()
-                .glassPanel(RoundedCornerShape(24.dp))
+                .glassPanel(RoundedCornerShape(4.dp))
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -748,78 +758,75 @@ fun SettingsOverlay(
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
-                    Text("GRAPHICS", style = MaterialTheme.typography.labelSmall, color = RyonsGold, letterSpacing = 1.5.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        GraphicsQuality.entries.forEach { q ->
-                            GlassSegButton(
-                                label = q.label,
-                                selected = settings.graphicsQuality == q,
-                                onClick = { onGraphicsQuality(q) },
-                                modifier = Modifier.weight(1f)
-                            )
+            var tab by remember { mutableStateOf(0) }
+            GameTabBar(
+                tabs = listOf(
+                    "GRAPHICS" to Icons.Default.Tune,
+                    "CONTROLS" to Icons.Default.SportsEsports,
+                    "AUDIO" to Icons.Default.VolumeUp,
+                    "GAME" to Icons.Default.Save
+                ),
+                selected = tab,
+                onSelect = { tab = it }
+            )
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().height(200.dp).verticalScroll(rememberScrollState())
+            ) {
+                when (tab) {
+                    0 -> {
+                        Text("QUALITY", style = MaterialTheme.typography.labelSmall, color = RyonsGold, letterSpacing = 1.5.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                            GraphicsQuality.entries.forEach { q ->
+                                GlassSegButton(
+                                    label = q.label,
+                                    selected = settings.graphicsQuality == q,
+                                    onClick = { onGraphicsQuality(q) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
-                    }
-
-                    Text("SHADOWS", style = MaterialTheme.typography.labelSmall, color = RyonsGold, letterSpacing = 1.5.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        ShadowQuality.entries.forEach { q ->
-                            GlassSegButton(
-                                label = q.label,
-                                selected = settings.shadowQuality == q,
-                                onClick = { onShadowQuality(q) },
-                                modifier = Modifier.weight(1f)
-                            )
+                        Text("SHADOWS", style = MaterialTheme.typography.labelSmall, color = RyonsGold, letterSpacing = 1.5.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                            ShadowQuality.entries.forEach { q ->
+                                GlassSegButton(
+                                    label = q.label,
+                                    selected = settings.shadowQuality == q,
+                                    onClick = { onShadowQuality(q) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
+                        SettingToggleRow("Show FPS", settings.showFps, onShowFps)
                     }
-
-                    val q = settings.graphicsQuality
-                    val shadowDesc = when {
-                        settings.shadowQuality == ShadowQuality.OFF || q.shadowMapSize == 0 -> "Baked AO"
-                        settings.shadowQuality == ShadowQuality.STANDARD -> "${minOf(q.shadowMapSize, 512)}px PCF"
-                        else -> "${q.shadowMapSize}px PCF"
+                    1 -> {
+                        SettingSliderRow("Camera sensitivity", settings.cameraSensitivity, 0.4f..2.0f, onCameraSensitivity)
+                        SettingToggleRow("Invert Y", settings.invertY, onInvertY)
                     }
-                    val postDesc = when (q) {
-                        GraphicsQuality.LOW -> "Inline ACES • Optimized"
-                        GraphicsQuality.MEDIUM -> "PBR • SSAO • Bloom • ACES"
-                        GraphicsQuality.HIGH -> "PBR • SSAO • Bloom • Rays • DoF"
+                    2 -> {
+                        SettingSliderRow("Master", settings.masterVolume, 0f..1f, onMasterVolume)
+                        SettingSliderRow("SFX", settings.sfxVolume, 0f..1f, onSfxVolume)
+                        SettingSliderRow("Ambience", settings.ambienceVolume, 0f..1f, onAmbienceVolume)
                     }
-                    Text(
-                        text = "$shadowDesc  •  $postDesc",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = RyonsTeal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    SettingToggleRow("Live Clock", settings.useRealTimeClock, onRealTimeClock)
-                    SettingToggleRow("Show FPS", settings.showFps, onShowFps)
-                    SettingToggleRow("Invert Y", settings.invertY, onInvertY)
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                    SettingSliderRow("Sensitivity", settings.cameraSensitivity, 0.4f..2.0f, onCameraSensitivity)
-                    SettingSliderRow("Master", settings.masterVolume, 0f..1f, onMasterVolume)
-                    SettingSliderRow("SFX", settings.sfxVolume, 0f..1f, onSfxVolume)
-                    SettingSliderRow("Ambience", settings.ambienceVolume, 0f..1f, onAmbienceVolume)
-
-                    Spacer(Modifier.height(4.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier
-                            .testTag("settings_reset_button")
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(RyonsCoral.copy(alpha = 0.22f))
-                            .border(1.dp, RyonsCoral.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-                            .clickable(onClick = onResetProgress)
-                    ) {
-                        Icon(Icons.Default.DeleteOutline, contentDescription = "Reset save", tint = RyonsCoral, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("RESET SAVE", style = MaterialTheme.typography.labelLarge, color = RyonsCoral)
+                    else -> {
+                        SettingToggleRow("Live Clock", settings.useRealTimeClock, onRealTimeClock)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .testTag("settings_reset_button")
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(RyonsCoral.copy(alpha = 0.22f))
+                                .border(1.dp, RyonsCoral.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
+                                .clickable(onClick = onResetProgress)
+                        ) {
+                            Icon(Icons.Default.DeleteOutline, contentDescription = "Reset save", tint = RyonsCoral, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("RESET SAVE", style = MaterialTheme.typography.labelLarge, color = RyonsCoral)
+                        }
                     }
                 }
             }
@@ -829,7 +836,7 @@ fun SettingsOverlay(
 
 @Composable
 private fun GlassSegButton(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(4.dp)
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier

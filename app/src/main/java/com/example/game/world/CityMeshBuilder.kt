@@ -54,6 +54,11 @@ class CityGeometry(
 object CityMeshBuilder {
     fun build(tex: ProceduralTextures): CityGeometry {
         val chunks = mutableListOf<TexturedChunk>()
+        // Shops and pavement furniture first, while the heap is still empty.
+        StreetBuilder.build { solid, signs ->
+            if (solid.vertexCount > 0) chunks.add(TexturedChunk(solid.build(), tex.white, specPower = 0.30f, maxDist = 190f))
+            if (signs.vertexCount > 0) chunks.add(TexturedChunk(signs.build(), tex.signs, specPower = 0.20f, maxDist = 190f, castsShadow = false))
+        }
         val lightPositions = mutableListOf<StreetLightPos>()
         val signals = mutableListOf<TrafficSignalPos>()
         val grassBuilder = MeshBuilder(2048)
@@ -171,10 +176,6 @@ object CityMeshBuilder {
         houseChunks.values.forEach { chunks.add(TexturedChunk(it.build(), tex.houseStucco, specPower = 0.16f, windowGlow = 0.80f, maxDist = 460f)) }
         whChunks.values.forEach { chunks.add(TexturedChunk(it.build(), tex.warehouseMetal, specPower = 0.72f, windowGlow = 0.48f, maxDist = 540f)) }
         trimChunks.values.forEach { chunks.add(TexturedChunk(it.build(), tex.white, specPower = 0.34f, maxDist = 580f)) }
-
-        val street = StreetBuilder.build()
-        street.solid.values.forEach { chunks.add(TexturedChunk(it.build(), tex.white, specPower = 0.30f, maxDist = 190f)) }
-        street.signs.values.forEach { chunks.add(TexturedChunk(it.build(), tex.signs, specPower = 0.20f, maxDist = 190f, castsShadow = false)) }
 
         // === 6. REAL OCEAN, CENTRAL WEST->EAST GRAND RIVER, LAKES & RESERVOIR ===
         val water = buildWaterMesh()

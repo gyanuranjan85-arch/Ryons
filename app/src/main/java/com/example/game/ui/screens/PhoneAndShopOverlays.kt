@@ -133,7 +133,7 @@ fun InGamePhoneOverlay(
                 .widthIn(max = 540.dp)
                 .fillMaxWidth()
                 .heightIn(max = 430.dp)
-                .glassPanel(RoundedCornerShape(28.dp))
+                .glassPanel(RoundedCornerShape(4.dp))
                 .padding(14.dp)
         ) {
             // Smartphone status header
@@ -195,7 +195,7 @@ fun InGamePhoneOverlay(
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.SpaceBetween) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier.fillMaxWidth().height(52.dp).glassPill(RoundedCornerShape(14.dp))
+                                    modifier = Modifier.fillMaxWidth().height(52.dp).glassPill(RoundedCornerShape(4.dp))
                                 ) {
                                     Text(if (dialDigits.isEmpty()) "DIAL" else dialDigits, style = MaterialTheme.typography.titleLarge, color = RyonsIvory, letterSpacing = 3.sp)
                                 }
@@ -214,7 +214,7 @@ fun InGamePhoneOverlay(
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .height(48.dp)
-                                                    .then(if (key == "CALL") Modifier.glassAccentButton(RoundedCornerShape(12.dp)) else Modifier.glassPill(RoundedCornerShape(12.dp)))
+                                                    .then(if (key == "CALL") Modifier.glassAccentButton(RoundedCornerShape(4.dp)) else Modifier.glassPill(RoundedCornerShape(4.dp)))
                                                     .clickable {
                                                         when (key) {
                                                             "DEL" -> if (dialDigits.isNotEmpty()) dialDigits = dialDigits.dropLast(1)
@@ -277,7 +277,7 @@ fun InGamePhoneOverlay(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .glassPill(RoundedCornerShape(14.dp), if (hasGunLicense) LiquidGlass.CyanGlassRim else LiquidGlass.SpecularRim)
+                                    .glassPill(RoundedCornerShape(4.dp), if (hasGunLicense) LiquidGlass.CyanGlassRim else LiquidGlass.SpecularRim)
                                     .clickable(onClick = onRouteToCityHall)
                                     .padding(horizontal = 14.dp, vertical = 12.dp)
                             ) {
@@ -325,7 +325,7 @@ private fun JobsGrid(
                 modifier = Modifier
                     .testTag("job_card_${job.id}")
                     .heightIn(min = 82.dp)
-                    .glassPill(RoundedCornerShape(14.dp), if (isActive) LiquidGlass.GoldGlassFill else LiquidGlass.SpecularRim)
+                    .glassPill(RoundedCornerShape(4.dp), if (isActive) LiquidGlass.GoldGlassFill else LiquidGlass.SpecularRim)
                     .clickable { if (isActive) onCancelJob() else onStartJob(job) }
                     .padding(11.dp)
             ) {
@@ -355,9 +355,9 @@ private fun PhoneAppIcon(title: String, icon: ImageVector, tint: Color, modifier
         verticalArrangement = Arrangement.Center,
         modifier = modifier
             .testTag("phone_app_${title.lowercase().replace(" ", "_")}")
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(Color(0x66111B2D))
-            .border(1.dp, LiquidGlass.SpecularRim, RoundedCornerShape(18.dp))
+            .border(1.dp, LiquidGlass.SpecularRim, RoundedCornerShape(4.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp)
     ) {
@@ -374,7 +374,7 @@ private fun QuickDialRow(num: String, label: String, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
-            .glassPill(RoundedCornerShape(12.dp))
+            .glassPill(RoundedCornerShape(4.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp)
     ) {
@@ -388,7 +388,7 @@ private fun ProfileStatCard(title: String, value: String, color: Color, modifier
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
-        modifier = modifier.height(98.dp).glassPill(RoundedCornerShape(16.dp))
+        modifier = modifier.height(98.dp).glassPill(RoundedCornerShape(4.dp))
     ) {
         Text(value, style = MaterialTheme.typography.headlineMedium, color = color, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
@@ -402,7 +402,7 @@ private fun MarketCard(title: String, stat: String, price: Int, accent: Color, m
         verticalArrangement = Arrangement.SpaceBetween,
         modifier = modifier
             .height(132.dp)
-            .glassPill(RoundedCornerShape(18.dp))
+            .glassPill(RoundedCornerShape(4.dp))
             .clickable(onClick = onClick)
             .padding(14.dp)
     ) {
@@ -436,7 +436,7 @@ private fun ArmoryGrid(
                     .testTag("route_city_hall_banner")
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .glassPill(RoundedCornerShape(14.dp), LiquidGlass.GoldGlassFill)
+                    .glassPill(RoundedCornerShape(4.dp), LiquidGlass.GoldGlassFill)
                     .clickable(onClick = onRouteToCityHall)
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
@@ -466,7 +466,7 @@ private fun ArmoryGrid(
                         .testTag("weapon_${weapon.id}")
                         .heightIn(min = 72.dp)
                         .glassPill(
-                            RoundedCornerShape(14.dp),
+                            RoundedCornerShape(4.dp),
                             if (equipped) LiquidGlass.GoldGlassFill else LiquidGlass.CyanGlassRim
                         )
                         .clickable { onWeaponAction(weapon) }
@@ -502,7 +502,7 @@ private fun ArmoryGrid(
                     modifier = Modifier
                         .testTag("buy_ammo_button")
                         .heightIn(min = 72.dp)
-                        .glassAccentButton(RoundedCornerShape(14.dp))
+                        .glassAccentButton(RoundedCornerShape(4.dp))
                         .clickable(onClick = onBuyAmmo)
                         .padding(10.dp),
                     verticalArrangement = Arrangement.SpaceBetween
@@ -567,7 +567,7 @@ private fun GarageGrid(
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .glassPill(
-                            RoundedCornerShape(12.dp),
+                            RoundedCornerShape(4.dp),
                             if (isSel) LiquidGlass.GoldGlassFill else if (owned) LiquidGlass.CyanGlassRim else LiquidGlass.SpecularRim
                         )
                         .clickable { selectedIdx = idx }
@@ -597,7 +597,7 @@ private fun GarageGrid(
             modifier = Modifier
                 .weight(1.2f)
                 .fillMaxSize()
-                .glassPill(RoundedCornerShape(16.dp), LiquidGlass.CyanGlassRim)
+                .glassPill(RoundedCornerShape(4.dp), LiquidGlass.CyanGlassRim)
                 .padding(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -658,7 +658,7 @@ private fun GarageGrid(
                         .testTag("garage_primary_action")
                         .weight(1.3f)
                         .height(48.dp)
-                        .glassAccentButton(RoundedCornerShape(12.dp))
+                        .glassAccentButton(RoundedCornerShape(4.dp))
                         .clickable { onCarAction(selected.vehicleId, selected.displayName, selected.price, selectedIdx) }
                 ) {
                     Text(
@@ -675,7 +675,7 @@ private fun GarageGrid(
                             .testTag("garage_repair_button")
                             .weight(1f)
                             .height(48.dp)
-                            .glassPill(RoundedCornerShape(12.dp), LiquidGlass.CyanGlassRim)
+                            .glassPill(RoundedCornerShape(4.dp), LiquidGlass.CyanGlassRim)
                             .clickable { onRepairCar(selected.vehicleId) }
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -691,7 +691,7 @@ private fun GarageGrid(
                             .testTag("garage_store_button")
                             .weight(0.9f)
                             .height(48.dp)
-                            .glassPill(RoundedCornerShape(12.dp))
+                            .glassPill(RoundedCornerShape(4.dp))
                             .clickable(onClick = onStoreVehicle)
                     ) {
                         Text("STORE", style = MaterialTheme.typography.labelSmall, color = RyonsIvory)
@@ -767,7 +767,7 @@ fun ShopOverlay(
                 .widthIn(max = 580.dp)
                 .fillMaxWidth()
                 .heightIn(max = 420.dp)
-                .glassPanel(RoundedCornerShape(24.dp))
+                .glassPanel(RoundedCornerShape(4.dp))
                 .padding(18.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -799,7 +799,7 @@ fun ShopOverlay(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .heightIn(min = 58.dp)
-                                    .glassPill(RoundedCornerShape(14.dp), if (eq) LiquidGlass.GoldGlassFill else LiquidGlass.SpecularRim)
+                                    .glassPill(RoundedCornerShape(4.dp), if (eq) LiquidGlass.GoldGlassFill else LiquidGlass.SpecularRim)
                                     .clickable { onBuyOutfit(outfit) }
                                     .padding(12.dp)
                             ) {
@@ -828,7 +828,7 @@ fun ShopOverlay(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(136.dp)
-                                    .glassPill(RoundedCornerShape(16.dp), if (eq) LiquidGlass.GoldGlassFill else LiquidGlass.SpecularRim)
+                                    .glassPill(RoundedCornerShape(4.dp), if (eq) LiquidGlass.GoldGlassFill else LiquidGlass.SpecularRim)
                                     .clickable { onBuyPhone(phone) }
                                     .padding(14.dp)
                             ) {
@@ -885,8 +885,8 @@ fun ShopOverlay(
                                     .weight(1f)
                                     .height(144.dp)
                                     .then(
-                                        if (hasGunLicense) Modifier.glassPill(RoundedCornerShape(18.dp), LiquidGlass.CyanGlassRim)
-                                        else Modifier.glassAccentButton(RoundedCornerShape(18.dp))
+                                        if (hasGunLicense) Modifier.glassPill(RoundedCornerShape(4.dp), LiquidGlass.CyanGlassRim)
+                                        else Modifier.glassAccentButton(RoundedCornerShape(4.dp))
                                     )
                                     .clickable(onClick = onBuyLicense)
                                     .padding(14.dp)
@@ -926,7 +926,7 @@ fun ShopOverlay(
                                     .testTag("city_hall_security_job")
                                     .weight(1f)
                                     .height(144.dp)
-                                    .glassPill(RoundedCornerShape(18.dp), LiquidGlass.GoldGlassFill)
+                                    .glassPill(RoundedCornerShape(4.dp), LiquidGlass.GoldGlassFill)
                                     .clickable { onStartJob(JobType.SECURITY) }
                                     .padding(14.dp)
                             ) {

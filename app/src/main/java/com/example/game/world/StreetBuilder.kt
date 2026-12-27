@@ -4,6 +4,8 @@ import com.example.game.engine.MeshBuilder
 import kotlin.math.abs
 import kotlin.math.hypot
 
+private typealias StreetJob = (MeshBuilder, MeshBuilder) -> Unit
+
 /** Street-level shopfronts and pavement furniture, in small chunks so they only draw nearby. */
 object StreetBuilder {
     const val CHUNK = 200f
@@ -24,9 +26,7 @@ object StreetBuilder {
         0xFFD9483B.toInt(), 0xFFE8A93A.toInt(), 0xFF5FA85A.toInt(), 0xFF3F7FC0.toInt(), 0xFFE9E4D8.toInt(), 0xFF9C5BB0.toInt()
     )
 
-    private const val MAX_UNITS = 1100
-
-    class Result(val solid: HashMap<Int, MeshBuilder>, val signs: HashMap<Int, MeshBuilder>)
+    private const val MAX_UNITS = 850
 
     private fun key(x: Float, z: Float): Int {
         val gx = ((x + 1800f) / CHUNK).toInt().coerceIn(0, 17)
@@ -34,15 +34,24 @@ object StreetBuilder {
         return gz * 18 + gx
     }
 
-    fun build(): Result {
-        val solid = HashMap<Int, MeshBuilder>()
-        val signs = HashMap<Int, MeshBuilder>()
-        shopfronts(solid, signs)
-        pavements(solid, signs)
-        return Result(solid, signs)
+    /**
+     * Builds one chunk at a time and hands it to [upload], so only a single chunk of vertices is
+     * ever held on the (small) Android Java heap.
+     */
+    fun build(upload: (solid: MeshBuilder, signs: MeshBuilder) -> Unit) {
+        val jobs = HashMap<Int, ArrayList<StreetJob>>()
+        fun add(x: Float, z: Float, job: StreetJob) {
+            jobs.getOrPut(key(x, z)) { ArrayList() }.add(job)
+        }
+        shopfronts(::add)
+        pavements(::add)
+        for (list in jobs.values) {
+            val solid = MeshBuilder(2048)
+            val signs = MeshBuilder(64)
+            for (job in list) job(solid, signs)
+            upload(solid, signs)
+        }
     }
-
-    private fun solidAt(m: HashMap<Int, MeshBuilder>, x: Float, z: Float) = m.getOrPut(key(x, z)) { MeshBuilder(2048) }
 
     /** A wall-mounted frame: u runs along the wall, out points away from it. */
     private class Face(val mx: Float, val mz: Float, val nx: Float, val nz: Float, val y: Float) {
@@ -79,7 +88,7 @@ object StreetBuilder {
         f.panel(m, u - width / 2, u + width / 2, h - width / 8, h + width / 8, out, s0, t0, s0 + 0.5f, t0 + 1f / 16f, -1, 0.28f)
     }
 
-    private fun shopfronts(solid: HashMap<Int, MeshBuilder>, signs: HashMap<Int, MeshBuilder>) {
+    private fun shopfronts(add: (Float, Float, StreetJob) -> Unit) {
         var units = 0
         val dirs = arrayOf(floatArrayOf(1f, 0f), floatArrayOf(-1f, 0f), floatArrayOf(0f, 1f), floatArrayOf(0f, -1f))
         CityLayout.BUILDINGS.forEachIndexed { index, b ->
@@ -109,7 +118,8 @@ object StreetBuilder {
             val unit = length / count
             for (i in 0 until count) {
                 val u = -length / 2 + unit * (i + 0.5f)
-                shop(solidAt(solid, f.mx, f.mz), solidAt(signs, f.mx, f.mz), f, u, unit, (pick / 7 + i * 5) % 16)
+                val type = (pick / 7 + i * 5) % 16
+                add(f.mx, f.mz) { m, s -> shop(m, s, f, u, unit, type) }
                 units++
             }
         }
@@ -200,7 +210,7 @@ object StreetBuilder {
     }
 
     /** Planters, benches, bins, poles with wires and road signs along town pavements. */
-    private fun pavements(solid: HashMap<Int, MeshBuilder>, signs: HashMap<Int, MeshBuilder>) {
+    private fun pavements(add: (Float, Float, StreetJob) -> Unit) {
         var n = 0
         for (e in RoadNet.edges) {
             if (e.bridge || !e.urban || e.length < 6f) continue
@@ -219,8 +229,17 @@ object StreetBuilder {
                 val other = RoadNet.nearest(x, z, 12f)
                 if (other != null && other.dist < other.halfWidth + 0.5f) continue
                 if (abs(x - CityLayout.PLAYER_SPAWN_X) + abs(z - CityLayout.PLAYER_SPAWN_Z) < 6f) continue
-                val m = solidAt(solid, x, z)
-                when (kind) {
+                val serial = n
+                add(x, z) { m, signMesh -> pavementItem(m, signMesh, kind, serial, x, y, z, ux, uz, side) }
+            }
+        }
+    }
+
+    private fun pavementItem(
+        m: MeshBuilder, signMesh: MeshBuilder, kind: Int, n: Int,
+        x: Float, y: Float, z: Float, ux: Float, uz: Float, side: Float
+    ) {
+        when (kind) {
                     0, 5 -> { // planter with shrubs
                         m.box(x, y + 0.22f, z, 1.1f, 0.44f, 1.1f, 0xFF9A948A.toInt(), topColor = 0xFF4A3526.toInt())
                         m.ellipsoid(x, y + 0.72f, z, 0.52f, 0.38f, 0.52f, 5, 8, 0xFF3F6B34.toInt())
@@ -253,7 +272,7 @@ object StreetBuilder {
                         val f = Face(x, z, faceX, faceZ, y)
                         val plate = if (label == 16) 0xFFB8312C.toInt() else 0xFF2D5FA8.toInt()
                         f.box(m, 0f, 2.6f, 0.02f, 1.2f, 0.36f, 0.05f, plate)
-                        sign(solidAt(signs, x, z), f, 0f, 2.6f, 0.06f, 1.1f, label)
+                        sign(signMesh, f, 0f, 2.6f, 0.06f, 1.1f, label)
                     }
                     6 -> for (k in -1..1) { // bollards
                         m.cylinder(x + ux * k * 0.9f, y, z + uz * k * 0.9f, 0.08f, 0.09f, 0.8f, 7, 0xFF33383F.toInt())
@@ -265,8 +284,6 @@ object StreetBuilder {
                         m.cylinder(x, y + 2.3f, z, 1.25f, 0.08f, 0.45f, 10, 0xFFE8B23A.toInt())
                         for (k in 0 until 4) m.box(x - 0.45f + k * 0.3f, y + 1.24f, z, 0.2f, 0.16f, 0.5f, GOODS[k])
                     }
-                }
-            }
         }
     }
 }

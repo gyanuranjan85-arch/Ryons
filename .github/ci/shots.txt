@@ -6,3 +6,4 @@ walking  40  --es shot play --ef x 0 --ef z 40 --ef yaw 180 --ef hour 14 --ef wa
 wardrobe 40  --es shot character
 map      40  --es shot map
 pause    40  --es shot pause
+settings 40  --es shot settings

@@ -1,5 +1,6 @@
 package com.example.game.ui.components
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -455,7 +456,7 @@ fun FullCityMapOverlay(
                         .testTag("map_search_box")
                         .widthIn(min = 210.dp, max = 300.dp)
                         .heightIn(min = 48.dp)
-                        .glassPill(RoundedCornerShape(24.dp))
+                        .glassPill(RoundedCornerShape(4.dp))
                         .padding(horizontal = 14.dp)
                 ) {
                     Icon(Icons.Default.Search, contentDescription = "Search locations", tint = RyonsGold, modifier = Modifier.size(18.dp))
@@ -492,7 +493,7 @@ fun FullCityMapOverlay(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .glassPill(RoundedCornerShape(24.dp))
+                        .glassPill(RoundedCornerShape(4.dp))
                         .padding(horizontal = 12.dp)
                 ) {
                     Icon(Icons.Default.Explore, contentDescription = "Discovered", tint = RyonsGold, modifier = Modifier.size(15.dp))
@@ -501,7 +502,7 @@ fun FullCityMapOverlay(
             }
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(1.dp),
                 modifier = Modifier.horizontalScroll(rememberScrollState())
             ) {
                 FilterChipPill("All", activeCategory == null, RyonsGold) { activeCategory = null }
@@ -518,7 +519,7 @@ fun FullCityMapOverlay(
                     modifier = Modifier
                         .widthIn(min = 240.dp, max = 320.dp)
                         .heightIn(max = 220.dp)
-                        .glassPanel(RoundedCornerShape(16.dp))
+                        .glassPanel(RoundedCornerShape(4.dp))
                         .padding(8.dp)
                 ) {
                     items(filteredLocations.take(12), key = { it.id }) { loc ->
@@ -528,7 +529,7 @@ fun FullCityMapOverlay(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 44.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(4.dp))
                                 .clickable {
                                     selectedLoc = loc
                                     panX = -loc.x
@@ -571,7 +572,7 @@ fun FullCityMapOverlay(
                     .align(Alignment.TopEnd)
                     .padding(top = 14.dp, end = 72.dp)
                     .heightIn(min = 48.dp)
-                    .glassPill(RoundedCornerShape(24.dp), LiquidGlass.CyanGlassRim)
+                    .glassPill(RoundedCornerShape(4.dp), LiquidGlass.CyanGlassRim)
                     .clickable(onClick = onClearWaypoint)
                     .padding(horizontal = 14.dp)
             ) {
@@ -601,15 +602,15 @@ fun FullCityMapOverlay(
                     modifier = Modifier
                         .testTag("location_info_panel")
                         .widthIn(min = 290.dp, max = 380.dp)
-                        .glassPanel(RoundedCornerShape(22.dp))
+                        .glassPanel(RoundedCornerShape(4.dp))
                         .padding(16.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(4.dp))
                                 .background(catColor.copy(alpha = 0.22f))
-                                .border(1.dp, catColor.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
+                                .border(1.dp, catColor.copy(alpha = 0.65f), RoundedCornerShape(4.dp))
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(loc.category.label.uppercase(), style = MaterialTheme.typography.labelSmall, color = catColor, fontSize = 10.sp)
@@ -635,7 +636,7 @@ fun FullCityMapOverlay(
                                 .testTag("loc_set_gps_button")
                                 .weight(1.3f)
                                 .heightIn(min = 48.dp)
-                                .glassAccentButton(RoundedCornerShape(14.dp))
+                                .glassAccentButton(RoundedCornerShape(4.dp))
                                 .clickable {
                                     onRouteToLocation(loc)
                                     selectedLoc = null
@@ -654,7 +655,7 @@ fun FullCityMapOverlay(
                                 .testTag("loc_view_button")
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
-                                .glassPill(RoundedCornerShape(14.dp), LiquidGlass.CyanGlassRim)
+                                .glassPill(RoundedCornerShape(4.dp), LiquidGlass.CyanGlassRim)
                                 .clickable {
                                     onViewLocation(loc)
                                     selectedLoc = null
@@ -671,7 +672,7 @@ fun FullCityMapOverlay(
                             modifier = Modifier
                                 .testTag("loc_cancel_button")
                                 .size(48.dp)
-                                .glassPill(RoundedCornerShape(14.dp))
+                                .glassPill(RoundedCornerShape(4.dp))
                                 .clickable { selectedLoc = null }
                         ) {
                             Icon(Icons.Default.Close, contentDescription = "Close", tint = RyonsIvory, modifier = Modifier.size(19.dp))
@@ -704,28 +705,23 @@ private fun FilterChipPill(
     accent: Color,
     onClick: () -> Unit
 ) {
-    Box(
-        contentAlignment = Alignment.Center,
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .heightIn(min = 48.dp)
+            .background(if (active) Color(0xFF232830) else Color(0xE60B0D10))
             .clickable(onClick = onClick)
+            .width(76.dp)
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .heightIn(min = 34.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(if (active) accent.copy(alpha = 0.28f) else Color(0x99121B26))
-                .border(1.dp, if (active) accent else Color(0x44FFFFFF), RoundedCornerShape(18.dp))
-                .padding(horizontal = 12.dp)
-        ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.height(37.dp)) {
             Text(
                 text = label,
                 fontSize = 11.sp,
                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                color = if (active) RyonsIvory else RyonsMist
+                color = if (active) RyonsIvory else RyonsMist,
+                maxLines = 1
             )
         }
+        Box(Modifier.fillMaxWidth().height(3.dp).background(if (active) accent else Color.Transparent))
     }
 }
 
