@@ -133,18 +133,18 @@ fun MainMenuOverlay(
                 text = "RYONS",
                 style = MaterialTheme.typography.displayLarge,
                 color = RyonsIvory,
-                fontSize = 54.sp,
+                fontSize = 40.sp,
                 letterSpacing = 9.sp
             )
             Box(
                 modifier = Modifier
-                    .padding(top = 6.dp, bottom = 28.dp)
+                    .padding(top = 2.dp, bottom = 14.dp)
                     .width(68.dp)
                     .height(2.5.dp)
                     .background(LiquidGlass.GoldGlassFill)
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 MenuGlassButton("PLAY", Icons.Default.PlayArrow, primary = true, testTag = "menu_play_button", onClick = onPlay)
                 MenuGlassButton("CHARACTER", Icons.Default.Person, testTag = "menu_character_button", onClick = onCharacter)
                 MenuGlassButton("SETTINGS", Icons.Default.Settings, testTag = "menu_settings_button", onClick = onSettings)
@@ -168,10 +168,10 @@ private fun MenuGlassButton(
         modifier = Modifier
             .testTag(testTag)
             .fillMaxWidth()
-            .heightIn(min = 50.dp)
+            .heightIn(min = 40.dp)
             .then(if (primary) Modifier.glassAccentButton(shape) else Modifier.glassPill(shape))
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         Icon(
             icon,

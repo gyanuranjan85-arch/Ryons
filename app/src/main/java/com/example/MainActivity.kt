@@ -74,13 +74,14 @@ class MainActivity : ComponentActivity() {
     /** Debug builds only: open a given screen or spot, used by the CI screenshots. */
     private fun applyShotIntent() {
         val shot = intent?.getStringExtra("shot") ?: return
+        viewModel.setRealTimeClock(false) // screenshots in daylight
         viewModel.startSinglePlayer()
+        viewModel.renderer.setManualHour(intent.getFloatExtra("hour", 14f))
         when (shot) {
             "play" -> {
                 viewModel.renderer.teleportTo(
                     intent.getFloatExtra("x", 0f), intent.getFloatExtra("z", 0f), intent.getFloatExtra("yaw", 180f)
                 )
-                viewModel.renderer.setManualHour(intent.getFloatExtra("hour", 14f))
                 viewModel.renderer.joyY = intent.getFloatExtra("walk", 0f)
             }
             "character" -> viewModel.openScreen(GameScreenState.CHARACTER)

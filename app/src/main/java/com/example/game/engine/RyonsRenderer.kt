@@ -1845,7 +1845,10 @@ class RyonsRenderer(
             screenState == GameScreenState.CHARACTER -> {
                 val a = Math.toRadians(charPreviewYaw.toDouble()).toFloat()
                 camX = playerX + sin(a) * 3.3f; camY = playerY + 1.32f; camZ = playerZ + cos(a) * 3.3f
-                Matrix.setLookAtM(viewMatrix, 0, camX, camY, camZ, playerX, playerY + 1.05f, playerZ, 0f, 1f, 0f)
+                // aim to the right of the player so they stand clear of the wardrobe panel
+                val shiftX = cos(a) * 1.15f; val shiftZ = -sin(a) * 1.15f
+                camX += shiftX; camZ += shiftZ
+                Matrix.setLookAtM(viewMatrix, 0, camX, camY - 0.2f, camZ, playerX + shiftX, playerY + 0.95f, playerZ + shiftZ, 0f, 1f, 0f)
             }
             overlookTimer > 0f -> {
                 val p = 1f - (overlookTimer / 7.0f)

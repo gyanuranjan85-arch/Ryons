@@ -272,7 +272,13 @@ object CityMeshBuilder {
         val cells = 160
         val step = 22.5f
         val n = cells + 1
-        val h = FloatArray(n * n) { TerrainSystem.rawTerrainHeight(-1800f + (it % n) * step, -1800f + (it / n) * step) }
+        val h = FloatArray(n * n) {
+            val x = -1800f + (it % n) * step
+            val z = -1800f + (it / n) * step
+            val raw = TerrainSystem.rawTerrainHeight(x, z)
+            // The mesh is coarse (22.5 m), so keep the shoreline above the water wherever people can walk.
+            if (TerrainSystem.waterDistance(x, z) > -2f) maxOf(raw, -0.45f) else raw
+        }
         val urban = setOf("commercial", "downtown", "government", "residential")
         for (cz in 0 until 8) for (cx in 0 until 8) {
             val grass = MeshBuilder(2400)
