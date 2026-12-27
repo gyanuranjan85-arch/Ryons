@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
+        if (BuildConfig.DEBUG) applyShotIntent()
 
         setContent {
             MyApplicationTheme {
@@ -66,6 +67,24 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             }
+        }
+    }
+
+    /** Debug builds only: open a given screen or spot, used by the CI screenshots. */
+    private fun applyShotIntent() {
+        val shot = intent?.getStringExtra("shot") ?: return
+        viewModel.startSinglePlayer()
+        when (shot) {
+            "play" -> {
+                viewModel.renderer.teleportTo(
+                    intent.getFloatExtra("x", 0f), intent.getFloatExtra("z", 0f), intent.getFloatExtra("yaw", 180f)
+                )
+                viewModel.renderer.setManualHour(intent.getFloatExtra("hour", 14f))
+                viewModel.renderer.joyY = -intent.getFloatExtra("walk", 0f)
+            }
+            "character" -> viewModel.openScreen(GameScreenState.CHARACTER)
+            "map" -> viewModel.openScreen(GameScreenState.MAP)
+            "pause" -> viewModel.pauseGame()
         }
     }
 

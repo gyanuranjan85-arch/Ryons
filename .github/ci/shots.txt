@@ -1,0 +1,8 @@
+# name  wait-seconds  intent extras
+menu     40
+city     45  --es shot play --ef x 0 --ef z 40 --ef yaw 180 --ef hour 14
+street   40  --es shot play --ef x 60 --ef z 0 --ef yaw 90 --ef hour 10
+walking  40  --es shot play --ef x 0 --ef z 40 --ef yaw 180 --ef hour 14 --ef walk 1
+wardrobe 40  --es shot character
+map      40  --es shot map
+pause    40  --es shot pause
