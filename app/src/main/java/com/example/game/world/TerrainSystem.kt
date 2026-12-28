@@ -241,7 +241,7 @@ object TerrainSystem {
 
     /** True when something standing at height [y] would be in water (bridges and dam stay passable). */
     fun isBlockedWater(x: Float, z: Float, y: Float): Boolean {
-        if (waterDistance(x, z) < -1.5f && y < 1.0f) return true
+        if (waterDistance(x, z) < -0.2f && y < 1.0f) return true
         if (isInReservoir(x, z) && y < RESERVOIR_WATER_Y) return true
         if (isInAlpineLake(x, z) && y < ALPINE_LAKE_Y) return true
         if (isInRidgeviewLake(x, z) && y < RIDGEVIEW_LAKE_Y) return true

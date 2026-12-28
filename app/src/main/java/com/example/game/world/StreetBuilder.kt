@@ -127,7 +127,7 @@ object StreetBuilder {
 
     private fun shop(m: MeshBuilder, s: MeshBuilder, f: Face, u: Float, unit: Float, type: Int) {
         val frame = 0xFF2B2F36.toInt()
-        val glass = 0xFF3F6C84.toInt()
+        val glass = 0xFF22313A.toInt()
         val accent = AWNING[type]
         val half = unit / 2 - 0.15f
 
@@ -135,10 +135,14 @@ object StreetBuilder {
         // display window on one side, glass door on the other
         val winW = unit - 2.0f
         val winU = u - half + winW / 2 + 0.1f
-        f.box(m, winU, 1.55f, 0.11f, winW, 2.3f, 0.08f, glass, 0.10f)
+        f.box(m, winU, 1.55f, 0.11f, winW, 2.3f, 0.08f, glass)
+        // lit ceiling strip, sky reflection near the top of the pane and slim mullions
+        f.box(m, winU, 2.56f, 0.16f, winW - 0.2f, 0.10f, 0.04f, 0xFFFFE2A8.toInt(), 0.75f)
+        f.box(m, winU, 2.22f, 0.155f, winW - 0.3f, 0.34f, 0.01f, 0xFF4C6674.toInt())
+        val panes = (winW / 1.2f).toInt().coerceIn(1, 4)
+        for (k in 1 until panes) f.box(m, winU - winW / 2 + winW * k / panes, 1.55f, 0.20f, 0.05f, 2.3f, 0.03f, frame)
         f.box(m, winU, 0.36f, 0.13f, winW + 0.1f, 0.12f, 0.14f, frame)
         f.box(m, winU, 2.74f, 0.13f, winW + 0.1f, 0.09f, 0.14f, frame)
-        f.box(m, winU, 1.55f, 0.16f, 0.06f, 2.3f, 0.05f, frame)
         // goods on two shelves behind the pane
         val items = (winW / 0.55f).toInt().coerceIn(2, 7)
         for (shelf in floatArrayOf(0.62f, 1.36f)) f.box(m, winU, shelf, 0.17f, winW - 0.1f, 0.05f, 0.06f, 0xFFB9A98C.toInt())
@@ -151,7 +155,7 @@ object StreetBuilder {
         }
         val doorU = u + half - 0.75f
         f.box(m, doorU, 1.28f, 0.13f, 1.25f, 2.5f, 0.08f, frame)
-        f.box(m, doorU, 1.30f, 0.17f, 1.05f, 2.3f, 0.04f, 0xFF44707F.toInt(), 0.10f)
+        f.box(m, doorU, 1.30f, 0.17f, 1.05f, 2.3f, 0.04f, 0xFF2C414C.toInt())
         f.box(m, doorU - 0.38f, 1.15f, 0.22f, 0.06f, 0.45f, 0.05f, 0xFFE0C47A.toInt())
         f.box(m, doorU, 0.05f, 0.35f, 1.45f, 0.10f, 0.55f, 0xFF8E8A82.toInt())
         f.box(m, doorU, 2.72f, 0.20f, 0.34f, 0.14f, 0.12f, 0xFFFFE2A8.toInt(), 0.9f)

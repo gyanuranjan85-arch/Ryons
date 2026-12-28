@@ -275,7 +275,7 @@ object CityMeshBuilder {
         // Keep the ground above the water wherever people can walk (they are stopped 1.5 m out).
         fun heightAt(x: Float, z: Float): Float {
             val raw = TerrainSystem.rawTerrainHeight(x, z)
-            return if (TerrainSystem.waterDistance(x, z) > -2f) maxOf(raw, -0.45f) else raw
+            return if (TerrainSystem.waterDistance(x, z) > -3f) maxOf(raw, -0.45f) else raw
         }
         val h = FloatArray(n * n) { heightAt(-1800f + (it % n) * step, -1800f + (it / n) * step) }
         val urban = setOf("commercial", "downtown", "government", "residential")
@@ -317,7 +317,7 @@ object CityMeshBuilder {
                     if (w < wLo) wLo = w
                     if (w > wHi) wHi = w
                 }
-                if (wLo < -2f && wHi > -2f) {
+                if (wLo < -3f && wHi > -3f) {
                     val parts = 5
                     val sub = step / parts
                     val hs = FloatArray((parts + 1) * (parts + 1)) {

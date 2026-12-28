@@ -338,25 +338,22 @@ class ProceduralTextures(private val texScale: Int = 1) {
         val albedo = IntArray(size * size)
         val orm = IntArray(size * size)
         val h = FloatArray(size * size)
+        // Fine neutral grain only: large crack and blotch shapes read as water ripples at road scale.
         for (y in 0 until size) {
             val v = y.toFloat() / size
             val rOff = y * size
             for (x in 0 until size) {
                 val u = x.toFloat() / size
-                val agg = tileFbm2(u, v, 16, 11)
-                val micro = tileNoise(u, v, 48, 29)
-                val track = if (u in 0.16f..0.34f || u in 0.66f..0.84f) 1f else 0f
-                val crackNoise = abs(tileFbm2(u, v, 6, 41) - 0.5f)
-                val crack = if (crackNoise < 0.015f) 1f - crackNoise / 0.015f else 0f
-                val height = (agg * 0.62f + micro * 0.30f - crack * 0.40f - track * 0.08f).coerceIn(0f, 1f)
-                h[rOff + x] = height
-                val base = (44f + agg * 24f + micro * 10f - track * 10f - crack * 18f).coerceIn(18f, 96f).toInt()
-                albedo[rOff + x] = Color.rgb(base, base + 2, (base + 5).coerceAtMost(255))
-                orm[rOff + x] = packOrm(0.72f + height * 0.28f - crack * 0.36f, 0.86f - track * 0.26f + micro * 0.06f, 0f)
+                val agg = tileNoise(u, v, 40, 11)
+                val micro = tileNoise(u, v, 96, 29)
+                h[rOff + x] = agg * 0.4f + micro * 0.6f
+                val base = (92f + (agg - 0.5f) * 18f + (micro - 0.5f) * 30f).toInt().coerceIn(64, 122)
+                albedo[rOff + x] = Color.rgb(base + 1, base, base - 2)
+                orm[rOff + x] = packOrm(0.92f, 0.95f, 0f)
             }
         }
         replaceRgba(set.albedoId, albedo, size)
-        uploadNormalFromHeight(set.normalId, h, size, 1.8f)
+        uploadNormalFromHeight(set.normalId, h, size, 0.5f)
         replaceRgba(set.ormId, orm, size)
     }
 
@@ -431,19 +428,19 @@ class ProceduralTextures(private val texScale: Int = 1) {
             for (x in 0 until size) {
                 val u = x.toFloat() / size
                 val meadow = tileNoise(u, v, 6, 44)
-                val clumps = tileFbm2(u, v, 18, 73)
+                val clumps = tileFbm2(u, v, 24, 73) * 0.6f + tileNoise(u, v, 96, 51) * 0.4f
                 val dry = ((meadow - 0.56f) * 2.2f).coerceIn(0f, 1f)
                 val height = (clumps * 0.72f + meadow * 0.28f).coerceIn(0f, 1f)
                 h[rOff + x] = height
-                val r = (58f + clumps * 36f + dry * 32f).coerceIn(28f, 152f).toInt()
-                val g = (96f + clumps * 52f + (1f - dry) * 16f).coerceIn(48f, 178f).toInt()
-                val b = (42f + clumps * 22f + dry * 12f).coerceIn(20f, 102f).toInt()
+                val r = (70f + clumps * 24f + dry * 26f).coerceIn(28f, 152f).toInt()
+                val g = (100f + clumps * 30f + (1f - dry) * 8f).coerceIn(48f, 178f).toInt()
+                val b = (54f + clumps * 16f + dry * 10f).coerceIn(20f, 102f).toInt()
                 albedo[rOff + x] = Color.rgb(r, g, b)
                 orm[rOff + x] = packOrm(0.50f + height * 0.50f, 0.88f + (1f - clumps) * 0.08f, 0f)
             }
         }
         replaceRgba(set.albedoId, albedo, size)
-        uploadNormalFromHeight(set.normalId, h, size, 2.5f)
+        uploadNormalFromHeight(set.normalId, h, size, 0.9f)
         replaceRgba(set.ormId, orm, size)
     }
 
