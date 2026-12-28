@@ -61,6 +61,9 @@ class ProceduralTextures(private val texScale: Int = 1) {
     val softGlow: Int
     /** Signboard atlas, see StreetBuilder.SIGN_LABELS. */
     val signs: Int
+    val bark: Int
+    /** 2x2 alpha atlas: broadleaf, pine, palm frond, grass tuft. */
+    val foliage: Int
 
     // Full PBR texture bundles
     val flatNormal: Int
@@ -133,6 +136,9 @@ class ProceduralTextures(private val texScale: Int = 1) {
 
         softShadow = uploadBitmap(createSoftRadial(0xFF000000.toInt(), 0.72f), repeat = false)
         softGlow = uploadBitmap(createSoftRadial(0xFFFFFFFF.toInt(), 1.0f), repeat = false)
+        bark = uploadBitmap(buildBark(), repeat = true)
+        register(PbrTextureSet(bark, flatNormal, neutralOrm, defaultRoughness = 0.92f, normalStrength = 0f))
+        foliage = uploadBitmap(buildFoliageAtlas(), repeat = false)
         signs = uploadBitmap(buildSignAtlas(), repeat = false)
         register(PbrTextureSet(signs, flatNormal, neutralOrm, defaultRoughness = 0.6f, normalStrength = 0f))
     }
@@ -211,6 +217,71 @@ class ProceduralTextures(private val texScale: Int = 1) {
         val normalId = uploadSolid(Color.rgb(128, 128, 255), repeat = true)
         val ormId = uploadSolid(packOrm(1f, defaultRoughness, defaultMetallic), repeat = true)
         return PbrTextureSet(albedoId, normalId, ormId, defaultRoughness, defaultMetallic, normalStrength, rainPorosity, clearcoat)
+    }
+
+    private fun buildBark(): Bitmap {
+        val w = 128; val h = 256
+        val px = IntArray(w * h)
+        for (y in 0 until h) for (x in 0 until w) {
+            val u = x.toFloat() / w; val v = y.toFloat() / h
+            // long vertical ridges broken by short horizontal cracks
+            val ridge = kotlin.math.abs(kotlin.math.sin(u * 37.699f + tileNoise(u, v, 8, 61) * 5f))
+            val grain = tileNoise(u, v, 48, 67)
+            val t = (ridge * 0.75f + grain * 0.25f)
+            val c = (46f + t * 92f).toInt().coerceIn(34, 140)
+            px[y * w + x] = Color.rgb(c, (c * 0.82f).toInt(), (c * 0.64f).toInt())
+        }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+    }
+
+    private fun buildFoliageAtlas(): Bitmap {
+        val b = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val rnd = java.util.Random(91)
+        fun green(base: Int, spread: Int): Int {
+            val k = rnd.nextInt(spread) - spread / 2
+            return Color.rgb((((base shr 16) and 255) + k).coerceIn(0, 255), (((base shr 8) and 255) + k).coerceIn(0, 255), ((base and 255) + k / 2).coerceIn(0, 255))
+        }
+        fun leaf(x: Float, y: Float, len: Float, wid: Float, deg: Float, color: Int) {
+            c.save(); c.rotate(deg, x, y)
+            p.color = color; p.style = Paint.Style.FILL
+            c.drawOval(x - len / 2, y - wid / 2, x + len / 2, y + wid / 2, p)
+            p.color = 0x55000000; p.strokeWidth = 1f
+            c.drawLine(x - len / 2, y, x + len / 2, y, p)
+            c.restore()
+        }
+        // broadleaf cluster
+        repeat(230) {
+            val a = rnd.nextFloat() * 6.283f; val d = Math.sqrt(rnd.nextDouble()).toFloat() * 108f
+            leaf(128f + kotlin.math.cos(a) * d, 128f + kotlin.math.sin(a) * d, 30f, 17f, rnd.nextFloat() * 360f, green(0x517A36, 56))
+        }
+        // pine branch: needles along a stem running from top to bottom
+        p.color = 0xFF4A3524.toInt(); p.strokeWidth = 7f
+        c.drawLine(384f, 6f, 384f, 240f, p)
+        for (i in 0 until 46) {
+            val y = 8f + i * 5f
+            val len = 26f + 92f * (i / 46f) - if (i > 40) 40f else 0f
+            for (s in intArrayOf(-1, 1)) {
+                p.color = green(0x2F5A36, 40); p.strokeWidth = 5f
+                c.drawLine(384f, y, 384f + s * len, y + 22f + rnd.nextInt(8), p)
+            }
+        }
+        // palm frond: rib left to right with long leaflets
+        p.color = 0xFF6E7A32.toInt(); p.strokeWidth = 6f
+        c.drawLine(4f, 384f, 250f, 384f, p)
+        for (i in 0 until 26) {
+            val x = 8f + i * 9f
+            val len = 108f * kotlin.math.sin((i + 3) / 32f * 3.1416f)
+            for (s in intArrayOf(-1, 1)) leaf(x + len * 0.28f, 384f + s * len * 0.5f, len, 10f, s * 62f, green(0x548238, 44))
+        }
+        // grass tuft rooted at the bottom edge
+        for (i in 0 until 70) {
+            val x = 384f + rnd.nextInt(150) - 75
+            p.color = green(0x5F8A3A, 52); p.strokeWidth = 4.5f
+            c.drawLine(384f + (x - 384f) * 0.35f, 510f, x + rnd.nextInt(60) - 30, 300f + rnd.nextInt(130), p)
+        }
+        return b
     }
 
     private fun uploadSolid(argb: Int, repeat: Boolean): Int {

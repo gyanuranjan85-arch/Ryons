@@ -38,13 +38,13 @@ object StreetBuilder {
      * Builds one chunk at a time and hands it to [upload], so only a single chunk of vertices is
      * ever held on the (small) Android Java heap.
      */
-    fun build(upload: (solid: MeshBuilder, signs: MeshBuilder) -> Unit) {
+    fun build(solids: MutableList<com.example.game.ColliderBox>, upload: (solid: MeshBuilder, signs: MeshBuilder) -> Unit) {
         val jobs = HashMap<Int, ArrayList<StreetJob>>()
         fun add(x: Float, z: Float, job: StreetJob) {
             jobs.getOrPut(key(x, z)) { ArrayList() }.add(job)
         }
         shopfronts(::add)
-        pavements(::add)
+        pavements(::add, solids)
         for (list in jobs.values) {
             val solid = MeshBuilder(2048)
             val signs = MeshBuilder(64)
@@ -217,7 +217,7 @@ object StreetBuilder {
     }
 
     /** Planters, benches, bins, poles with wires and road signs along town pavements. */
-    private fun pavements(add: (Float, Float, StreetJob) -> Unit) {
+    private fun pavements(add: (Float, Float, StreetJob) -> Unit, solids: MutableList<com.example.game.ColliderBox>) {
         var n = 0
         for (e in RoadNet.edges) {
             if (e.bridge || !e.urban || e.length < 6f) continue
@@ -234,10 +234,13 @@ object StreetBuilder {
                 val y = a.y + (b.y - a.y) * (t / e.length) + 0.22f
                 t += 17f
                 val other = RoadNet.nearest(x, z, 12f)
-                if (other != null && other.dist < other.halfWidth + 0.5f) continue
+                if (RoadNet.covers(x, z, if (kind == 2) 0.75f else 0.6f)) continue
                 if (abs(x - CityLayout.PLAYER_SPAWN_X) + abs(z - CityLayout.PLAYER_SPAWN_Z) < 6f) continue
                 val serial = n
                 add(x, z) { m, signMesh -> pavementItem(m, signMesh, kind, serial, x, y, z, ux, uz, side) }
+                // planters, bins, benches and poles are solid
+                val half = when (kind) { 0, 5 -> 0.5f; 1 -> 0.3f; 2 -> 0.45f; else -> 0.14f }
+                solids.add(com.example.game.ColliderBox(x - half, x + half, z - half, z + half, y - 3f, y + 2f))
             }
         }
     }

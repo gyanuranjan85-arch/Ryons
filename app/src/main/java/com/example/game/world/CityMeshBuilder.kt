@@ -18,7 +18,11 @@ data class TexturedChunk(
     val windowGlow: Float = 0f,
     val maxDist: Float = 560f,
     val alwaysDraw: Boolean = false,
-    val castsShadow: Boolean = true
+    val castsShadow: Boolean = true,
+    /** Leaf cards: drawn with the alpha-tested foliage shader. */
+    val cutout: Boolean = false,
+    /** Only drawn into the shadow map. */
+    val shadowOnly: Boolean = false
 )
 
 data class StreetLightPos(val x: Float, val y: Float, val z: Float)
@@ -35,7 +39,9 @@ class CityGeometry(
     val waterMesh: GlMesh,
     val parkPondMesh: GlMesh,
     val streetLights: List<StreetLightPos>,
-    val trafficSignals: List<TrafficSignalPos>
+    val trafficSignals: List<TrafficSignalPos>,
+    /** Poles, benches, containers and other props the player and cars cannot pass through. */
+    val solids: List<com.example.game.ColliderBox> = emptyList()
 ) {
     fun release() {
         chunks.forEach { it.mesh.release() }
@@ -54,8 +60,19 @@ class CityGeometry(
 object CityMeshBuilder {
     fun build(tex: ProceduralTextures): CityGeometry {
         val chunks = mutableListOf<TexturedChunk>()
+        val solids = ArrayList<com.example.game.ColliderBox>()
+        fun solid(x: Float, z: Float, hx: Float, hz: Float, h: Float) {
+            val y = TerrainSystem.groundHeight(x, z)
+            solids.add(com.example.game.ColliderBox(x - hx, x + hx, z - hz, z + hz, y - 3f, y + h))
+        }
+        for ((fx, fz) in listOf(-78f to -720f, -1125f to 320f, 1125f to 930f)) {
+            for (px in floatArrayOf(-14f, 14f)) for (pz in floatArrayOf(-5f, 5f)) solid(fx + px, fz + pz, 0.4f, 0.4f, 5f)
+            solid(fx - 10.5f, fz, 1.2f, 2.4f, 2.3f); solid(fx + 11.5f, fz, 1.2f, 2.4f, 2.3f)
+        }
+        for (row in 0..3) for (col in 0..4) solid(960f + col * 36f, 1400f + row * 24f, 7f, 3.1f, 3.2f)
+        solid(-1515f, 1580f, 4.2f, 4.2f, 30f)
         // Shops and pavement furniture first, while the heap is still empty.
-        StreetBuilder.build { solid, signs ->
+        StreetBuilder.build(solids) { solid, signs ->
             if (solid.vertexCount > 0) chunks.add(TexturedChunk(solid.build(), tex.white, specPower = 0.30f, maxDist = 190f))
             if (signs.vertexCount > 0) chunks.add(TexturedChunk(signs.build(), tex.signs, specPower = 0.20f, maxDist = 190f, castsShadow = false))
         }
@@ -75,7 +92,7 @@ object CityMeshBuilder {
 
         buildTerrain(tex, chunks)
         buildRoads(asphaltBuilder, soilBuilder, sidewalkBuilder, markingsBuilder, bridgeBuilder)
-        buildStreetFurniture(propsBuilder, woodBuilder, lightPositions)
+        buildStreetFurniture(propsBuilder, woodBuilder, lightPositions, solids)
 
         grassBuilder.flatGroundQuad(-138f, -12f, -588f, -462f, CityLayout.Y_PLAZA - 0.01f, 16f, 16f, 0xFF9AC282.toInt())
         plazaBuilder.flatGroundQuad(12f, 138f, -588f, -462f, CityLayout.Y_PLAZA, 24f, 24f, 0xFFF0EDE5.toInt())
@@ -106,7 +123,7 @@ object CityMeshBuilder {
         buildFuelStationCanopy(landmarksBuilder, 1125f, 930f)
         buildForestCabinsAndRangerTower(woodBuilder, landmarksBuilder)
         buildWaterfrontDocksAndLighthouse(woodBuilder, propsBuilder)
-        val treeChunks = buildTrees()
+        val treeChunks = TreeBuilder.build()
 
         val glassChunks = HashMap<Int, MeshBuilder>()
         val commChunks = HashMap<Int, MeshBuilder>()
@@ -167,7 +184,9 @@ object CityMeshBuilder {
         chunks.add(TexturedChunk(markingsBuilder.build(), tex.white, specPower = 0.18f, maxDist = 1400f, alwaysDraw = true, castsShadow = false))
         chunks.add(TexturedChunk(bridgeBuilder.build(), tex.sidewalk, specPower = 0.24f, maxDist = 2200f, alwaysDraw = true, castsShadow = true))
         chunks.add(TexturedChunk(landmarksBuilder.build(), tex.sidewalk, specPower = 0.30f, maxDist = 2400f, alwaysDraw = true, castsShadow = true))
-        treeChunks.values.forEach { chunks.add(TexturedChunk(it.build(), tex.white, specPower = 0.08f, maxDist = 620f)) }
+        treeChunks.trunks.values.forEach { chunks.add(TexturedChunk(it.build(), tex.bark, specPower = 0.08f, maxDist = 620f)) }
+        treeChunks.leaves.values.forEach { chunks.add(TexturedChunk(it.build(), tex.foliage, maxDist = 620f, castsShadow = false, cutout = true)) }
+        treeChunks.shade.values.forEach { chunks.add(TexturedChunk(it.build(), tex.white, maxDist = 620f, shadowOnly = true)) }
         chunks.add(TexturedChunk(propsBuilder.build(), tex.white, specPower = 0.45f, maxDist = 580f, castsShadow = true))
 
         glassChunks.values.forEach { chunks.add(TexturedChunk(it.build(), tex.glassTower, specPower = 1.0f, windowGlow = 0.96f, maxDist = 720f)) }
@@ -186,7 +205,8 @@ object CityMeshBuilder {
             waterMesh = water.build(),
             parkPondMesh = ponds.build(),
             streetLights = lightPositions,
-            trafficSignals = signals
+            trafficSignals = signals,
+            solids = solids
         )
     }
 
@@ -267,73 +287,54 @@ object CityMeshBuilder {
         }
     }
 
-    /** One continuous 22.5 m height-field over the whole map, split into 8x8 chunks. */
+    /** The height field of [TerrainGrid], split into 8x8 chunks with smooth slopes and colour. */
     private fun buildTerrain(tex: ProceduralTextures, chunks: MutableList<TexturedChunk>) {
-        val cells = 160
-        val step = 22.5f
-        val n = cells + 1
-        // Keep the ground above the water wherever people can walk (they are stopped 1.5 m out).
-        fun heightAt(x: Float, z: Float): Float {
-            val raw = TerrainSystem.rawTerrainHeight(x, z)
-            return if (TerrainSystem.waterDistance(x, z) > -3f) maxOf(raw, -0.45f) else raw
-        }
-        val h = FloatArray(n * n) { heightAt(-1800f + (it % n) * step, -1800f + (it / n) * step) }
+        val step = TerrainGrid.STEP
         val urban = setOf("commercial", "downtown", "government", "residential")
+        val paving = 0xFFB9BCB6.toInt()
+        val order = intArrayOf(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0) // (du, dv) of two triangles
         for (cz in 0 until 8) for (cx in 0 until 8) {
             val grass = MeshBuilder(2400)
             val rock = MeshBuilder(256)
             val soil = MeshBuilder(256)
             val pave = MeshBuilder(256)
             for (j in cz * 20 until (cz + 1) * 20) for (i in cx * 20 until (cx + 1) * 20) {
-                val x0 = -1800f + i * step; val x1 = x0 + step
-                val z0 = -1800f + j * step; val z1 = z0 + step
-                val h00 = h[j * n + i]; val h10 = h[j * n + i + 1]
-                val h01 = h[(j + 1) * n + i]; val h11 = h[(j + 1) * n + i + 1]
-                if (h00 < -3f && h10 < -3f && h01 < -3f && h11 < -3f) continue
-                fun tri(ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float, qx: Float, qy: Float, qz: Float) {
-                    var nx = (by - ay) * (qz - az) - (bz - az) * (qy - ay)
-                    var ny = (bz - az) * (qx - ax) - (bx - ax) * (qz - az)
-                    var nz = (bx - ax) * (qy - ay) - (by - ay) * (qx - ax)
-                    val l = sqrt(nx * nx + ny * ny + nz * nz).coerceAtLeast(1e-5f)
-                    val s = if (ny < 0f) -1f / l else 1f / l
-                    nx *= s; ny *= s; nz *= s
-                    val mx = (ax + bx + qx) / 3f; val mz = (az + bz + qz) / 3f; val my = (ay + by + qy) / 3f
-                    var c = TerrainSystem.surfaceColor(mx, mz, my, ny)
+                val cell = TerrainGrid.cell(i, j)
+                if (cell.h.all { it < -3f }) continue
+                val n = cell.f + 1
+                val sub = step / cell.f
+                val x0 = -1800f + i * step; val z0 = -1800f + j * step
+                val nrm = FloatArray(n * n * 3)
+                val col = IntArray(n * n)
+                for (v in 0 until n) for (u in 0 until n) {
+                    val k = v * n + u
+                    val x = x0 + u * sub; val z = z0 + v * sub; val y = cell.h[k]
+                    val nx = -(TerrainGrid.heightAt(x + sub, z) - TerrainGrid.heightAt(x - sub, z)) / (2f * sub)
+                    val nz = -(TerrainGrid.heightAt(x, z + sub) - TerrainGrid.heightAt(x, z - sub)) / (2f * sub)
+                    val l = sqrt(nx * nx + 1f + nz * nz)
+                    nrm[k * 3] = nx / l; nrm[k * 3 + 1] = 1f / l; nrm[k * 3 + 2] = nz / l
+                    col[k] = TerrainSystem.surfaceColor(x, z, y, 1f / l)
+                }
+                for (v in 0 until cell.f) for (u in 0 until cell.f) for (t in 0..1) {
+                    val ks = IntArray(3) { c -> (v + order[t * 6 + c * 2 + 1]) * n + u + order[t * 6 + c * 2] }
+                    var mx = 0f; var my = 0f; var mz = 0f; var mny = 0f
+                    for (k in ks) {
+                        mx += (x0 + (k % n) * sub) / 3f; mz += (z0 + (k / n) * sub) / 3f
+                        my += cell.h[k] / 3f; mny += nrm[k * 3 + 1] / 3f
+                    }
                     val paved = my < 1f && CityLayout.DISTRICTS.any { it.id in urban && mx >= it.minX && mx <= it.maxX && mz >= it.minZ && mz <= it.maxZ }
-                    if (paved) c = 0xFFB9BCB6.toInt()
                     val target = when {
                         paved -> pave
-                        ny < 0.8f || my > 70f -> rock
+                        mny < 0.8f || my > 70f -> rock
                         (my < 1.2f && TerrainSystem.waterDistance(mx, mz) < 12f) || TerrainSystem.fieldAt(mx, mz) >= 0 -> soil
                         else -> grass
                     }
-                    target.tri(ax, ay, az, ax / 12f, az / 12f, bx, by, bz, bx / 12f, bz / 12f, qx, qy, qz, qx / 12f, qz / 12f,
-                        nx, ny, nz, MeshBuilder.red(c), MeshBuilder.green(c), MeshBuilder.blue(c))
-                }
-                // Cells crossing a shoreline are split finer so beaches and river banks follow the water.
-                var wLo = Float.MAX_VALUE; var wHi = -Float.MAX_VALUE
-                for (v in 0..2) for (u in 0..2) {
-                    val w = TerrainSystem.waterDistance(x0 + u * step * 0.5f, z0 + v * step * 0.5f)
-                    if (w < wLo) wLo = w
-                    if (w > wHi) wHi = w
-                }
-                if (wLo < -3f && wHi > -3f) {
-                    val parts = 5
-                    val sub = step / parts
-                    val hs = FloatArray((parts + 1) * (parts + 1)) {
-                        heightAt(x0 + (it % (parts + 1)) * sub, z0 + (it / (parts + 1)) * sub)
+                    for (k in ks) {
+                        val x = x0 + (k % n) * sub; val z = z0 + (k / n) * sub
+                        val c = if (paved) paving else col[k]
+                        target.vertex(x, cell.h[k], z, nrm[k * 3], nrm[k * 3 + 1], nrm[k * 3 + 2], x / 12f, z / 12f,
+                            MeshBuilder.red(c), MeshBuilder.green(c), MeshBuilder.blue(c))
                     }
-                    for (v in 0 until parts) for (u in 0 until parts) {
-                        val ax = x0 + u * sub; val az = z0 + v * sub
-                        val bx = ax + sub; val bz = az + sub
-                        val a00 = hs[v * (parts + 1) + u]; val a10 = hs[v * (parts + 1) + u + 1]
-                        val a01 = hs[(v + 1) * (parts + 1) + u]; val a11 = hs[(v + 1) * (parts + 1) + u + 1]
-                        tri(ax, a00, az, ax, a01, bz, bx, a11, bz)
-                        tri(ax, a00, az, bx, a11, bz, bx, a10, az)
-                    }
-                } else {
-                    tri(x0, h00, z0, x0, h01, z1, x1, h11, z1)
-                    tri(x0, h00, z0, x1, h11, z1, x1, h10, z0)
                 }
             }
             fun add(m: MeshBuilder, t: Int, spec: Float) {
@@ -447,7 +448,10 @@ object CityMeshBuilder {
     }
 
     /** Lamps, benches, bins, bus stops, utility poles and a highway toll gantry. */
-    private fun buildStreetFurniture(props: MeshBuilder, wood: MeshBuilder, lights: MutableList<StreetLightPos>) {
+    private fun box(x: Float, y: Float, z: Float, hx: Float, hz: Float, h: Float) =
+        com.example.game.ColliderBox(x - hx, x + hx, z - hz, z + hz, y - 3f, y + h)
+
+    private fun buildStreetFurniture(props: MeshBuilder, wood: MeshBuilder, lights: MutableList<StreetLightPos>, solids: MutableList<com.example.game.ColliderBox>) {
         val nodes = RoadNet.nodes
         for ((i, e) in RoadNet.edges.withIndex()) {
             if (e.bridge) continue
@@ -457,14 +461,18 @@ object CityMeshBuilder {
             val side = if (i % 2 == 0) 1f else -1f
             val off = e.halfWidth + 1.4f
             val x = a.x + nx * off * side; val z = a.z + nz * off * side
-            val other = RoadNet.nearest(x, z, 12f)
-            if (other != null && other.dist < other.halfWidth) continue
+            if (RoadNet.covers(x, z, 0.8f)) continue
             if (e.urban && i % 3 == 0 && lights.size < 320) {
                 buildStreetLamp(props, x, a.y, z, if (nx * side > 0f) -1f else 1f)
+                solids.add(box(x, a.y, z, 0.18f, 0.18f, 6f))
                 lights.add(StreetLightPos(x - (if (nx * side > 0f) 1.4f else -1.4f), a.y + 6.2f, z))
             } else if (e.urban && i % 11 == 1) {
                 wood.box(x, a.y + 0.65f, z, 1.0f, 0.55f, 2.6f, 0xFF8C6242.toInt())
-                props.cylinder(x, a.y + 0.2f, z + 2.4f, 0.4f, 0.45f, 1.1f, 6, 0xFF2F4A3C.toInt())
+                solids.add(box(x, a.y, z, 0.5f, 1.3f, 1f))
+                if (!RoadNet.covers(x, z + 2.4f, 0.8f)) {
+                    props.cylinder(x, a.y + 0.2f, z + 2.4f, 0.4f, 0.45f, 1.1f, 6, 0xFF2F4A3C.toInt())
+                    solids.add(box(x, a.y, z + 2.4f, 0.4f, 0.4f, 1.1f))
+                }
             } else if (e.urban && i % 37 == 5) {
                 props.box(x, a.y + 2.9f, z, 2.2f, 0.18f, 4.6f, 0xFF285872.toInt())
                 props.box(x, a.y + 1.5f, z - 2.1f, 0.18f, 2.7f, 0.18f, 0xFF3E4A56.toInt())
@@ -472,6 +480,7 @@ object CityMeshBuilder {
             } else if (!e.urban && i % 4 == 0) {
                 props.cylinder(x + nx * side * 4f, a.y - 0.5f, z + nz * side * 4f, 0.2f, 0.14f, 8.5f, 5, 0xFF6B5138.toInt())
                 props.box(x + nx * side * 4f, a.y + 7.5f, z + nz * side * 4f, 2.2f, 0.14f, 0.14f, 0xFF4A3828.toInt())
+                solids.add(box(x + nx * side * 4f, a.y, z + nz * side * 4f, 0.2f, 0.2f, 8f))
             }
         }
         RoadNet.nearest(-133f, 430f, 30f)?.let { hit ->
@@ -511,79 +520,6 @@ object CityMeshBuilder {
                 }
             }
         }
-    }
-
-    /** Pines, broadleaves, poplars and palms with trunks, layered crowns and leaf sprays. */
-    private fun buildTrees(): HashMap<Int, MeshBuilder> {
-        val rng = Random(515)
-        val out = HashMap<Int, MeshBuilder>()
-        val pines = intArrayOf(0xFF2F5E3A.toInt(), 0xFF396B42.toInt(), 0xFF285033.toInt())
-        val leaves = intArrayOf(0xFF4A7D42.toInt(), 0xFF568948.toInt(), 0xFF6B8A42.toInt(), 0xFF7FA048.toInt(), 0xFF3F6E3A.toInt())
-        for ((tx, tz) in CityLayout.TREE_POSITIONS) {
-            val key = ((tz + 1800f) / 450f).toInt().coerceIn(0, 7) * 8 + ((tx + 1800f) / 450f).toInt().coerceIn(0, 7)
-            val m = out.getOrPut(key) { MeshBuilder(4096) }
-            val y = TerrainSystem.rawTerrainHeight(tx, tz).coerceAtLeast(CityLayout.Y_BASE_GRASS) - 0.15f
-            val h = 3.2f + rng.nextFloat() * 3.2f
-            val r = 2.2f + rng.nextFloat() * 1.6f
-            val bark = 0xFF5E4630.toInt()
-            val coastal = TerrainSystem.waterDistance(tx, tz) < 55f && tz > 600f
-            val kind = when {
-                coastal -> 3
-                y > 12f || (tx < -600f && tz < -400f) -> 0
-                rng.nextFloat() < 0.22f -> 0
-                rng.nextFloat() < 0.12f -> 2
-                else -> 1
-            }
-            fun spray(cy: Float, radius: Float, color: Int, count: Int) {
-                val cr = MeshBuilder.red(color) * 1.12f; val cg = MeshBuilder.green(color) * 1.12f; val cb = MeshBuilder.blue(color) * 1.12f
-                repeat(count) {
-                    val ang = rng.nextFloat() * 6.283f
-                    val px = tx + cos(ang) * radius; val pz = tz + sin(ang) * radius
-                    val py = cy + (rng.nextFloat() - 0.5f) * radius
-                    val s = 0.55f + rng.nextFloat() * 0.5f
-                    m.tri(px - s, py, pz, 0f, 0f, px + s, py + 0.2f, pz + s * 0.6f, 1f, 0f, px, py + s, pz - s, 0.5f, 1f, 0f, 1f, 0f, cr, cg, cb)
-                    m.tri(px - s, py, pz, 0f, 0f, px, py + s, pz - s, 0.5f, 1f, px + s, py + 0.2f, pz + s * 0.6f, 1f, 0f, 0f, 1f, 0f, cr, cg, cb)
-                }
-            }
-            when (kind) {
-                0 -> {
-                    val c = pines[rng.nextInt(pines.size)]
-                    m.cylinder(tx, y, tz, 0.34f, 0.2f, h, 5, bark)
-                    for (tier in 0..2) m.cylinder(tx, y + h * 0.55f + tier * h * 0.38f, tz, r * (1.15f - tier * 0.26f), 0.05f, h * 0.62f, 6, c)
-                    spray(y + h * 0.8f, r, c, 4)
-                }
-                1 -> {
-                    val c = leaves[rng.nextInt(leaves.size)]
-                    m.cylinder(tx, y, tz, 0.42f, 0.24f, h, 5, bark)
-                    m.cylinder(tx + 0.5f, y + h * 0.6f, tz, 0.18f, 0.08f, h * 0.6f, 4, bark)
-                    m.ellipsoid(tx, y + h + r * 0.45f, tz, r, r * 0.8f, r, 3, 5, c)
-                    m.ellipsoid(tx + r * 0.55f, y + h + r * 0.15f, tz + r * 0.25f, r * 0.62f, r * 0.55f, r * 0.62f, 2, 5, leaves[rng.nextInt(leaves.size)])
-                    m.ellipsoid(tx - r * 0.35f, y + h + r * 0.95f, tz - r * 0.3f, r * 0.6f, r * 0.55f, r * 0.6f, 2, 5, c)
-                    spray(y + h + r * 0.55f, r * 1.08f, c, 4)
-                }
-                2 -> {
-                    val c = leaves[rng.nextInt(leaves.size)]
-                    m.cylinder(tx, y, tz, 0.3f, 0.2f, 2f, 5, bark)
-                    m.ellipsoid(tx, y + 2f + h * 0.8f, tz, r * 0.45f, h * 0.95f, r * 0.45f, 4, 6, c)
-                    spray(y + 2f + h * 0.8f, r * 0.55f, c, 5)
-                }
-                else -> {
-                    m.cylinder(tx, y, tz, 0.3f, 0.2f, h + 2f, 5, 0xFF8A7050.toInt())
-                    spray(y + h + 2f, 1.0f, 0xFF4E8A3E.toInt(), 5)
-                    for (k in 0 until 6) {
-                        val ang = k * 1.047f
-                        val ex = tx + cos(ang) * 3.2f; val ez = tz + sin(ang) * 3.2f
-                        val w = 0.55f
-                        for (dir in 0..1) {
-                            val s = if (dir == 0) w else -w
-                            m.tri(tx, y + h + 2f, tz, 0f, 0f, ex - sin(ang) * s, y + h + 1.1f, ez + cos(ang) * s, 1f, 0f,
-                                ex + sin(ang) * s, y + h + 1.1f, ez - cos(ang) * s, 0.5f, 1f, 0f, 1f, 0f, 0.3f, 0.55f, 0.24f)
-                        }
-                    }
-                }
-            }
-        }
-        return out
     }
 
     private fun buildCentralRoundabout(asphalt: MeshBuilder, plaza: MeshBuilder, trim: MeshBuilder) {

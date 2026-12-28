@@ -339,7 +339,8 @@ object CityLayout {
         for (b in BUILDINGS) {
             val hw = b.w * 0.5f; val hd = b.d * 0.5f
             val by = TerrainSystem.groundHeight(b.cx, b.cz).coerceAtLeast(0f)
-            list.add(ColliderBox(b.cx - hw, b.cx + hw, b.cz - hd, b.cz + hd, by, by + b.h))
+            // walls reach well below ground level so nobody slips in from a lower side
+            list.add(ColliderBox(b.cx - hw, b.cx + hw, b.cz - hd, b.cz + hd, -10f, by + b.h))
         }
         // Grand Park fountain inside Main City (-75, -525)
         list.add(ColliderBox(-82f, -68f, -532f, -518f, 0f, 2.4f))
@@ -362,11 +363,10 @@ object CityLayout {
             val py = TerrainSystem.rawTerrainHeight(p.cx, p.cz).coerceAtLeast(0f)
             list.add(ColliderBox(p.cx - r, p.cx + r, p.cz - r, p.cz + r, -2f, py + 3.0f))
         }
-        // only trees beside roads need collision; deep forest stays cheap
+        // every tree trunk is solid
         for ((tx, tz) in TREE_POSITIONS) {
-            if (RoadNet.nearest(tx, tz, 34f) == null) continue
             val ty = TerrainSystem.groundHeight(tx, tz)
-            list.add(ColliderBox(tx - 0.65f, tx + 0.65f, tz - 0.65f, tz + 0.65f, ty, ty + 5.5f))
+            list.add(ColliderBox(tx - 0.45f, tx + 0.45f, tz - 0.45f, tz + 0.45f, ty - 3f, ty + 5.5f))
         }
         // Outer world ocean borders at +/- 1760m
         list.add(ColliderBox(1760f, 1840f, -1840f, 1840f, -10f, 160f))

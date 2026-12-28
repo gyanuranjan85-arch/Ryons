@@ -1058,3 +1058,93 @@ class PostCompositeShader {
         """
     }
 }
+
+/** Alpha-cut leaf cards with soft wrapped sunlight, light through the leaves and a little wind. */
+class FoliageShader {
+    val program: Int = linkProgram(VERT, FRAG, "Foliage")
+    val uMvp = GLES20.glGetUniformLocation(program, "uMvp")
+    val uTime = GLES20.glGetUniformLocation(program, "uTime")
+    val uTex = GLES20.glGetUniformLocation(program, "uTex")
+    val uSunDir = GLES20.glGetUniformLocation(program, "uSunDir")
+    val uSunColor = GLES20.glGetUniformLocation(program, "uSunColor")
+    val uSkyColor = GLES20.glGetUniformLocation(program, "uSkyColor")
+    val uGroundColor = GLES20.glGetUniformLocation(program, "uGroundColor")
+    val uFogColor = GLES20.glGetUniformLocation(program, "uFogColor")
+    val uFogDensity = GLES20.glGetUniformLocation(program, "uFogDensity")
+    val uCameraPos = GLES20.glGetUniformLocation(program, "uCameraPos")
+    val uHdrMode = GLES20.glGetUniformLocation(program, "uHdrMode")
+    val aPos = GLES20.glGetAttribLocation(program, "aPos")
+    val aNorm = GLES20.glGetAttribLocation(program, "aNorm")
+    val aUv = GLES20.glGetAttribLocation(program, "aUv")
+    val aColor = GLES20.glGetAttribLocation(program, "aColor")
+    val aSway = GLES20.glGetAttribLocation(program, "aSway")
+
+    companion object {
+        private const val VERT = """
+            attribute vec3 aPos;
+            attribute vec3 aNorm;
+            attribute vec2 aUv;
+            attribute vec3 aColor;
+            attribute float aSway;
+            uniform mat4 uMvp;
+            uniform float uTime;
+            varying vec2 vUv;
+            varying vec3 vColor;
+            varying vec3 vNorm;
+            varying vec3 vWorld;
+            void main() {
+                vec3 p = aPos;
+                float w = sin(uTime * 1.7 + p.x * 0.35 + p.z * 0.27) * aSway;
+                p.x += w * 0.09;
+                p.z += w * 0.06;
+                vUv = aUv; vColor = aColor; vNorm = aNorm; vWorld = p;
+                gl_Position = uMvp * vec4(p, 1.0);
+            }
+        """
+
+        private const val FRAG = """
+            #ifdef GL_FRAGMENT_PRECISION_HIGH
+            precision highp float;
+            #else
+            precision mediump float;
+            #endif
+            uniform sampler2D uTex;
+            uniform vec3 uSunDir;
+            uniform vec3 uSunColor;
+            uniform vec3 uSkyColor;
+            uniform vec3 uGroundColor;
+            uniform vec3 uFogColor;
+            uniform float uFogDensity;
+            uniform vec3 uCameraPos;
+            uniform float uHdrMode;
+            varying vec2 vUv;
+            varying vec3 vColor;
+            varying vec3 vNorm;
+            varying vec3 vWorld;
+
+            ${GlslCommon.ACES_FUNCS}
+
+            void main() {
+                vec4 t = texture2D(uTex, vUv, -0.8);
+                if (t.a < 0.38) discard;
+                vec3 albedo = pow(max(t.rgb / t.a * vColor, vec3(0.0001)), vec3(2.2));
+                vec3 n = normalize(vNorm);
+                vec3 l = normalize(uSunDir);
+                vec3 v = normalize(uCameraPos - vWorld);
+                float wrap = clamp(dot(n, l) * 0.6 + 0.4, 0.0, 1.0);
+                float through = pow(max(dot(-v, l), 0.0001), 4.0) * 0.5;
+                vec3 amb = mix(uGroundColor, uSkyColor, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
+                vec3 col = albedo * (pow(max(amb, vec3(0.0001)), vec3(1.6)) * 1.3 + uSunColor * (wrap * 0.85 + through));
+                float dist = length(uCameraPos - vWorld);
+                float fog = 1.0 - exp(-pow(max(dist * uFogDensity, 0.0001), 1.48));
+                vec3 fogLin = pow(max(uFogColor, vec3(0.0001)), vec3(2.2));
+                col = mix(col, fogLin, clamp(fog, 0.0, 0.96));
+                if (uHdrMode > 0.5) {
+                    gl_FragColor = vec4(encodeHdr(col), 1.0);
+                } else {
+                    gl_FragColor = vec4(toSrgb(acesToneMap(col * 0.92)), 1.0);
+                }
+            }
+        """
+    }
+}

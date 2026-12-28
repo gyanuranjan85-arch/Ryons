@@ -1,6 +1,6 @@
 package com.example.game.systems
 
-import com.example.game.ColliderBox
+import com.example.game.world.ColliderGrid
 import com.example.game.OutfitStyle
 import com.example.game.world.CityLayout
 import com.example.game.world.TerrainSystem
@@ -121,7 +121,7 @@ class NpcSystem {
         maxActive: Int,
         playerX: Float,
         playerZ: Float,
-        colliders: List<ColliderBox>,
+        colliders: ColliderGrid,
         traffic: TrafficSystem,
         maxCars: Int
     ) {
@@ -272,17 +272,10 @@ class NpcSystem {
 
     private fun hitsObstacle(
         x: Float, z: Float, r: Float,
-        colliders: List<ColliderBox>,
+        colliders: ColliderGrid,
         traffic: TrafficSystem, maxCars: Int
     ): Boolean {
-        val gy = TerrainSystem.groundHeight(x, z)
-        for (c in colliders) {
-            if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) {
-                if (c.minY > 1f && (gy + 1.6f <= c.minY || gy + 0.1f >= c.maxY)) continue
-                if (c.minY <= 1f && c.maxY < 20f && gy >= c.maxY) continue
-                return true
-            }
-        }
+        if (colliders.hits(x, z, r, TerrainSystem.groundHeight(x, z))) return true
         return traffic.hitsAnyCarOBB(x, z, r, maxCars, -1)
     }
 

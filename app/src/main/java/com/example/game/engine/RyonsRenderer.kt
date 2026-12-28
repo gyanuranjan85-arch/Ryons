@@ -31,6 +31,7 @@ import com.example.game.systems.TrafficCar
 import com.example.game.systems.TrafficSystem
 import com.example.game.world.CityGeometry
 import com.example.game.world.CityLayout
+import com.example.game.world.ColliderGrid
 import com.example.game.world.CityMeshBuilder
 import com.example.game.world.CityRouter
 import com.example.game.world.TerrainSystem
@@ -48,6 +49,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 private class BulletTracer(
@@ -229,7 +231,10 @@ class RyonsRenderer(
     private var signalBulbMesh: GlMesh? = null
     private var sparkMesh: GlMesh? = null
 
-    private val colliders: List<ColliderBox> = CityLayout.buildColliders()
+    private val colliders = ColliderGrid(CityLayout.buildColliders())
+    private var propSolids = ColliderGrid()
+    private var foliageShader: FoliageShader? = null
+    private val frustum = Array(6) { FloatArray(4) }
     private val npcSystem = NpcSystem()
     private val trafficSystem = TrafficSystem()
 
@@ -382,6 +387,7 @@ class RyonsRenderer(
 
         // Instant first-frame setup (< 40 ms) so Android SurfaceSyncGroup never times out at 1000 ms
         worldShader = null
+        foliageShader = null
         waterShader = null
         overlayShader = null
         particleShader = null
@@ -436,7 +442,7 @@ class RyonsRenderer(
         // Frame 0 skips all heavy work so the very first swap finishes in <40ms (zero SurfaceSyncGroup timeout)
         if (startupFrames >= 1) {
             when {
-                worldShader == null -> worldShader = WorldShader()
+                worldShader == null -> { worldShader = WorldShader(); foliageShader = FoliageShader() }
                 waterShader == null -> {
                     waterShader = WaterShader()
                     overlayShader = OverlayQuadShader()
@@ -455,7 +461,7 @@ class RyonsRenderer(
                     sparkMesh = sp.build()
                 }
                 city == null -> {
-                    textures?.let { city = CityMeshBuilder.build(it) }
+                    textures?.let { t -> CityMeshBuilder.build(t).also { city = it; propSolids = ColliderGrid(it.solids) } }
                     playerRig = ArticulatedCharacterRig(OutfitStyle.byId(currentOutfitId), detailed = true)
                 }
                 textures?.isFullyLoaded == false -> {
@@ -595,6 +601,7 @@ class RyonsRenderer(
 
         updateCamera(dt)
         Matrix.multiplyMM(vpMatrix, 0, projMatrix, 0, viewMatrix, 0)
+        updateFrustum()
 
         val cityGeo = city
         val ws = worldShader
@@ -704,6 +711,7 @@ class RyonsRenderer(
 
         // Spatial chunk culling with full per-material PBR texture sets!
         for (chunk in cityGeo.chunks) {
+            if (chunk.cutout || chunk.shadowOnly || !inView(chunk.mesh)) continue
             if (!chunk.alwaysDraw) {
                 val d = hypot(chunk.mesh.centerX - camX, chunk.mesh.centerZ - camZ)
                 val maxAllowed = minOf(chunk.maxDist, drawLimit + chunk.mesh.radius + 95f)
@@ -725,6 +733,37 @@ class RyonsRenderer(
             GLES20.glUniform1f(ws.uSpecPower, if (qual.enableReflections) chunk.specPower else 0.12f)
             GLES20.glUniform1f(ws.uWindowGlow, chunk.windowGlow)
             chunk.mesh.draw(ws.aPos, ws.aNorm, ws.aUv, ws.aColor, ws.aEmissive)
+        }
+
+        // Leaf cards go through their own alpha-tested shader, then the world shader resumes.
+        foliageShader?.let { fs ->
+            GLES20.glUseProgram(fs.program)
+            val attribs = intArrayOf(fs.aPos, fs.aNorm, fs.aUv, fs.aColor, fs.aSway)
+            for (a in attribs) if (a >= 0) GLES20.glEnableVertexAttribArray(a)
+            GLES20.glUniformMatrix4fv(fs.uMvp, 1, false, vpMatrix, 0)
+            GLES20.glUniform1f(fs.uTime, worldClock)
+            GLES20.glUniform1i(fs.uTex, 0)
+            GLES20.glUniform3f(fs.uSunDir, ldx, ldy, ldz)
+            GLES20.glUniform3f(fs.uSunColor, sR, sG, sB)
+            GLES20.glUniform3f(fs.uSkyColor, skyAmbR, skyAmbG, skyAmbB)
+            GLES20.glUniform3f(fs.uGroundColor, grdAmbR, grdAmbG, grdAmbB)
+            GLES20.glUniform3f(fs.uFogColor, hR, hG, hB)
+            GLES20.glUniform1f(fs.uFogDensity, fogDensity)
+            GLES20.glUniform3f(fs.uCameraPos, camX, camY, camZ)
+            GLES20.glUniform1f(fs.uHdrMode, if (usePost) 1f else 0f)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex.foliage)
+            GLES20.glDisable(GLES20.GL_CULL_FACE)
+            for (chunk in cityGeo.chunks) {
+                if (!chunk.cutout || !inView(chunk.mesh)) continue
+                val d = hypot(chunk.mesh.centerX - camX, chunk.mesh.centerZ - camZ)
+                if (d > minOf(chunk.maxDist, drawLimit + chunk.mesh.radius + 95f)) continue
+                chunk.mesh.draw(fs.aPos, fs.aNorm, fs.aUv, fs.aColor, fs.aSway)
+            }
+            for (a in attribs) if (a >= 0) GLES20.glDisableVertexAttribArray(a)
+            GLES20.glEnable(GLES20.GL_CULL_FACE)
+            GLES20.glUseProgram(ws.program)
+            for (a in intArrayOf(ws.aPos, ws.aNorm, ws.aUv, ws.aColor, ws.aEmissive)) if (a >= 0) GLES20.glEnableVertexAttribArray(a)
         }
 
         // Bind flat normal/ORM for dynamic characters & vehicles (distinct material constants)
@@ -1026,6 +1065,7 @@ class RyonsRenderer(
         GLES20.glUniformMatrix4fv(ds.uMvp, 1, false, vpMatrix, 0)
 
         for (chunk in cityGeo.chunks) {
+            if (chunk.cutout || chunk.shadowOnly || !inView(chunk.mesh)) continue
             if (!chunk.alwaysDraw) {
                 val d = hypot(chunk.mesh.centerX - camX, chunk.mesh.centerZ - camZ)
                 val maxAllowed = minOf(chunk.maxDist, drawLimit + chunk.mesh.radius + 95f)
@@ -1417,10 +1457,10 @@ class RyonsRenderer(
             }
             val stepX = nx * playerSpeed * dt
             val stepZ = nz * playerSpeed * dt
-            if (!hitsWorldOrVehicle(playerX + stepX, playerZ, 0.48f, -1)) {
+            if (!hitsWorldOrVehicle(playerX + stepX, playerZ, 0.48f, -1) && !tooSteep(playerX, playerZ, stepX, 0f)) {
                 playerX += stepX; distanceTraveled += abs(stepX)
             }
-            if (!hitsWorldOrVehicle(playerX, playerZ + stepZ, 0.48f, -1)) {
+            if (!hitsWorldOrVehicle(playerX, playerZ + stepZ, 0.48f, -1) && !tooSteep(playerX, playerZ, 0f, stepZ)) {
                 playerZ += stepZ; distanceTraveled += abs(stepZ)
             }
         }
@@ -1584,7 +1624,7 @@ class RyonsRenderer(
         val colR = minOf(car.type.halfW, car.type.halfL) * 1.15f
 
         var crashed = false
-        if (!hitsWorldOrVehicle(car.x + stepX, car.z, colR, carIdx)) {
+        if (!hitsWorldOrVehicle(car.x + stepX, car.z, colR, carIdx) && !tooSteep(car.x, car.z, stepX, 0f)) {
             car.x += stepX; distanceTraveled += abs(stepX); distanceRewardAccum += abs(stepX)
         } else {
             if (abs(vehicleSpeed) > 6f) {
@@ -1593,7 +1633,7 @@ class RyonsRenderer(
             }
             vehicleSpeed *= -0.24f
         }
-        if (!hitsWorldOrVehicle(car.x, car.z + stepZ, colR, carIdx)) {
+        if (!hitsWorldOrVehicle(car.x, car.z + stepZ, colR, carIdx) && !tooSteep(car.x, car.z, 0f, stepZ)) {
             car.z += stepZ; distanceTraveled += abs(stepZ); distanceRewardAccum += abs(stepZ)
         } else {
             if (abs(vehicleSpeed) > 6f) {
@@ -1823,13 +1863,34 @@ class RyonsRenderer(
         y: Float = TerrainSystem.groundHeight(x, z),
         bodyHeight: Float = 1.6f
     ): Boolean {
-        for (c in colliders) {
-            if (x + radius > c.minX && x - radius < c.maxX && z + radius > c.minZ && z - radius < c.maxZ) {
-                if (y + bodyHeight <= c.minY || y + 0.08f >= c.maxY) continue
-                return true
-            }
+        return colliders.hits(x, z, radius, y, bodyHeight) || propSolids.hits(x, z, radius, y, bodyHeight)
+    }
+
+    /** True when the ground just ahead climbs too sharply (about 50 degrees) to walk or drive up. */
+    private fun tooSteep(x: Float, z: Float, stepX: Float, stepZ: Float): Boolean {
+        val len = hypot(stepX, stepZ)
+        if (len < 1e-5f) return false
+        val here = TerrainSystem.groundHeight(x, z)
+        val ahead = TerrainSystem.groundHeight(x + stepX / len * 1.2f, z + stepZ / len * 1.2f)
+        return ahead - here > 1.4f
+    }
+
+    /** Planes of the current view, so chunks behind or beside the camera are not drawn. */
+    private fun updateFrustum() {
+        val m = vpMatrix
+        for (p in 0..5) {
+            val axis = p / 2
+            val s = if (p % 2 == 0) 1f else -1f
+            val f = frustum[p]
+            for (c in 0..3) f[c] = m[c * 4 + 3] + s * m[c * 4 + axis]
+            val l = sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]).coerceAtLeast(1e-6f)
+            for (c in 0..3) f[c] /= l
         }
-        return false
+    }
+
+    private fun inView(mesh: GlMesh): Boolean {
+        for (f in frustum) if (f[0] * mesh.centerX + f[1] * mesh.centerY + f[2] * mesh.centerZ + f[3] < -mesh.radius) return false
+        return true
     }
 
     private fun updateCamera(dt: Float) {

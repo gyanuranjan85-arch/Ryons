@@ -357,7 +357,7 @@ object TerrainSystem {
             if (hit.dist <= hit.halfWidth + CityLayout.SIDEWALK_WIDTH + 0.6f && hit.urban && !hit.bridge) return hit.y + 0.22f
         }
         if (x in -138f..288f && z in -588f..-462f) return CityLayout.Y_PLAZA
-        return max(BASE, rawTerrainHeight(x, z))
+        return max(BASE, TerrainGrid.heightAt(x, z))
     }
 
     // ---------------- farm land ----------------
@@ -383,7 +383,7 @@ object TerrainSystem {
     fun surfaceColor(x: Float, z: Float, h: Float, ny: Float): Int {
         val wd = waterDistance(x, z)
         val g = noise(x / 37f, z / 37f)
-        if (wd < 12f && h < 1.2f) return if (noise(x / 160f, z / 160f) > 0.66f) 0xFF8D8A80.toInt() else 0xFFD9C79A.toInt()
+        if (wd < 12f && h < 1.2f) return if (noise(x / 160f, z / 160f) > 0.66f) 0xFF8D8A80.toInt() else 0xFFE4E2DA.toInt()
         if (ny < 0.74f) return if (g > 0.5f) 0xFF83807A.toInt() else 0xFF736E66.toInt()
         if (h > 115f) return 0xFFE9EDF0.toInt()
         if (h > 75f) return if (g > 0.5f) 0xFF9B968A.toInt() else 0xFF88857C.toInt()

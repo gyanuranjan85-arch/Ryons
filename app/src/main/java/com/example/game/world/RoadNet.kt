@@ -337,6 +337,18 @@ object RoadNet {
         }
     }
 
+    /** True when any road surface, widened by [margin], covers the point (unlike [nearest], wide roads count). */
+    fun covers(x: Float, z: Float, margin: Float): Boolean {
+        for (e in grid[cell(z) * CN + cell(x)]) {
+            val a = nodes[e.a]; val b = nodes[e.b]
+            val dx = b.x - a.x; val dz = b.z - a.z
+            val l = dx * dx + dz * dz
+            val t = if (l < 1e-4f) 0f else (((x - a.x) * dx + (z - a.z) * dz) / l).coerceIn(0f, 1f)
+            if (hypot(x - a.x - dx * t, z - a.z - dz * t) < e.halfWidth + margin) return true
+        }
+        return false
+    }
+
     /** Closest road centre line within [maxDist] (maxDist <= 45). */
     fun nearest(x: Float, z: Float, maxDist: Float): Hit? {
         var best = maxDist
