@@ -13,7 +13,6 @@ for f in glob.glob('ci-out/*.png'):
 PY
 [ -f build.log ] && { tail -n 80 build.log > "$out/build.txt"; grep -E "^e: |error:|What went wrong" -A4 build.log | head -150 > "$out/errors.txt"; }
 [ -f test.log ] && tail -n 40 test.log > "$out/test.txt"
-cp app/build/outputs/apk/debug/app-debug.apk "$out/ryons-debug.apk"
 cd "$out"
 git init -q
 git checkout -q -b ci-results
