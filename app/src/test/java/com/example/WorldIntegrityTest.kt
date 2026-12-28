@@ -1,6 +1,7 @@
 package com.example
 
 import com.example.game.world.CityLayout
+import com.example.game.world.ColliderGrid
 import com.example.game.world.CityRouter
 import com.example.game.world.RoadNet
 import com.example.game.world.TerrainSystem
@@ -61,6 +62,19 @@ class WorldIntegrityTest {
             assertTrue(!TerrainSystem.isAnyWaterBody(b.cx, b.cz))
             val hit = RoadNet.nearest(b.cx, b.cz, 40f) ?: continue
             assertTrue("${b.style} on road at ${b.cx},${b.cz}", hit.dist >= hit.halfWidth + minOf(b.w, b.d) / 2f - 1f)
+        }
+    }
+
+    @Test
+    fun solidThings_blockAndRoadsStayClear() {
+        val grid = ColliderGrid(CityLayout.buildColliders())
+        fun solid(x: Float, z: Float) = grid.hits(x, z, 0.48f, TerrainSystem.groundHeight(x, z))
+        for (b in CityLayout.BUILDINGS) assertTrue("walk-through building at ${b.cx},${b.cz}", solid(b.cx, b.cz))
+        for ((x, z) in CityLayout.TREE_POSITIONS) assertTrue("walk-through tree at $x,$z", solid(x, z))
+        for (e in RoadNet.edges) {
+            val a = RoadNet.nodes[e.a]; val b = RoadNet.nodes[e.b]
+            val x = (a.x + b.x) / 2f; val z = (a.z + b.z) / 2f
+            assertTrue("road blocked at $x,$z", !solid(x, z))
         }
     }
 }

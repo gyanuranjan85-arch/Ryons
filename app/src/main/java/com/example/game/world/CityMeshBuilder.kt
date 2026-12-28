@@ -91,7 +91,7 @@ object CityMeshBuilder {
         val propsBuilder = MeshBuilder(8192)
 
         buildTerrain(tex, chunks)
-        buildRoads(asphaltBuilder, soilBuilder, sidewalkBuilder, markingsBuilder, bridgeBuilder)
+        buildRoads(asphaltBuilder, soilBuilder, sidewalkBuilder, markingsBuilder, bridgeBuilder, solids)
         buildStreetFurniture(propsBuilder, woodBuilder, lightPositions, solids)
 
         grassBuilder.flatGroundQuad(-138f, -12f, -588f, -462f, CityLayout.Y_PLAZA - 0.01f, 16f, 16f, 0xFF9AC282.toInt())
@@ -329,10 +329,15 @@ object CityMeshBuilder {
                         (my < 1.2f && TerrainSystem.waterDistance(mx, mz) < 12f) || TerrainSystem.fieldAt(mx, mz) >= 0 -> soil
                         else -> grass
                     }
+                    var sideX = 0f; var sideZ = 0f
+                    for (k in ks) { sideX += abs(nrm[k * 3]) / 3f; sideZ += abs(nrm[k * 3 + 2]) / 3f }
+                    val steep = target === rock && maxOf(sideX, sideZ) > mny * 0.6f
                     for (k in ks) {
                         val x = x0 + (k % n) * sub; val z = z0 + (k / n) * sub
                         val c = if (paved) paving else col[k]
-                        target.vertex(x, cell.h[k], z, nrm[k * 3], nrm[k * 3 + 1], nrm[k * 3 + 2], x / 12f, z / 12f,
+                        val tu = if (steep && sideX > sideZ) z else x
+                        val tv = if (steep) cell.h[k] else z
+                        target.vertex(x, cell.h[k], z, nrm[k * 3], nrm[k * 3 + 1], nrm[k * 3 + 2], tu / 12f, tv / 12f,
                             MeshBuilder.red(c), MeshBuilder.green(c), MeshBuilder.blue(c))
                     }
                 }
@@ -359,7 +364,7 @@ object CityMeshBuilder {
         )
     }
 
-    private fun buildRoads(asphalt: MeshBuilder, soil: MeshBuilder, walk: MeshBuilder, marks: MeshBuilder, bridge: MeshBuilder) {
+    private fun buildRoads(asphalt: MeshBuilder, soil: MeshBuilder, walk: MeshBuilder, marks: MeshBuilder, bridge: MeshBuilder, railPosts: MutableList<com.example.game.ColliderBox>) {
         val nodes = RoadNet.nodes
         for ((index, e) in RoadNet.edges.withIndex()) {
             val a = nodes[e.a]; val b = nodes[e.b]
@@ -369,7 +374,7 @@ object CityMeshBuilder {
             val hw = e.halfWidth
             val rural = e.tier == CityLayout.RoadTier.RURAL && !e.bridge
             val surface = if (rural) soil else asphalt
-            val col = if (rural) 0xFF9C8B72.toInt() else 0xFFD8DAE0.toInt()
+            val col = if (rural) 0xFFBCB09C.toInt() else 0xFFD8DAE0.toInt()
             val lift = 0.01f * (4 - e.tier.ordinal)
             strip(surface, a.x, a.y + lift, a.z, b.x, b.y + lift, b.z, nx, nz, -hw, hw, 0f, 0f, col)
 
@@ -406,11 +411,20 @@ object CityMeshBuilder {
                     strip(walk, a.x, a.y, a.z, b.x, b.y, b.z, sx, sz, hw, hw + CityLayout.SIDEWALK_WIDTH, 0.22f, 0.22f, 0xFFE6E3DC.toInt())
                     strip(walk, a.x, a.y, a.z, b.x, b.y, b.z, sx, sz, hw + CityLayout.SIDEWALK_WIDTH, hw + CityLayout.SIDEWALK_WIDTH + 1.5f, 0.22f, -0.7f, 0xFFB8B4AC.toInt())
                 } else {
-                    strip(soil, a.x, a.y, a.z, b.x, b.y, b.z, sx, sz, hw, hw + 3.5f, 0f, -0.75f, 0xFF9A8D74.toInt())
+                    strip(soil, a.x, a.y, a.z, b.x, b.y, b.z, sx, sz, hw, hw + 3.5f, 0f, -0.75f, 0xFFAEA48E.toInt())
                     // guard rail above steep drops
-                    if (TerrainSystem.naturalHeight(mx + sx * 14f, mz + sz * 14f) < (a.y + b.y) / 2f - 4f) {
+                    val off = hw + 0.75f
+                    val clear = !RoadNet.covers(a.x + sx * off, a.z + sz * off, 0.6f) && !RoadNet.covers(mx + sx * (off - 2f), mz + sz * (off - 2f), 0.6f) &&
+                        !RoadNet.covers(b.x + sx * off, b.z + sz * off, 0.6f)
+                    if (clear && TerrainSystem.naturalHeight(mx + sx * 14f, mz + sz * 14f) < (a.y + b.y) / 2f - 4f) {
                         strip(bridge, a.x, a.y, a.z, b.x, b.y, b.z, sx, sz, hw + 0.6f, hw + 0.9f, 0.9f, 0.9f, 0xFFD8DCE0.toInt())
-                        bridge.box(a.x + sx * (hw + 0.75f), a.y + 0.45f, a.z + sz * (hw + 0.75f), 0.3f, 0.9f, 0.3f, 0xFF8A9098.toInt())
+                        for (k in 0..3) { // posts every few metres carry the rail
+                            val t = k / 3f
+                            val qx = a.x + (b.x - a.x) * t + sx * off; val qz = a.z + (b.z - a.z) * t + sz * off
+                            val qy = a.y + (b.y - a.y) * t
+                            bridge.box(qx, qy + 0.45f, qz, 0.18f, 0.9f, 0.18f, 0xFF8A9098.toInt())
+                            railPosts.add(box(qx, qy, qz, 0.2f, 0.2f, 1f))
+                        }
                     }
                 }
             }
@@ -432,7 +446,7 @@ object CityMeshBuilder {
             if (!bend) continue
             val rural = node.links.all { it.tier == CityLayout.RoadTier.RURAL && !it.bridge }
             (if (rural) soil else asphalt).disc(node.x, node.y + 0.005f, node.z, widest.halfWidth, 12,
-                if (rural) 0xFF9C8B72.toInt() else 0xFFD8DAE0.toInt())
+                if (rural) 0xFFBCB09C.toInt() else 0xFFD8DAE0.toInt())
         }
         // suspension towers and cables on the Grand Central Bridge
         val cz = TerrainSystem.riverCenterZ(-150f)

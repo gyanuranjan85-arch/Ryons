@@ -384,10 +384,10 @@ object TerrainSystem {
         val wd = waterDistance(x, z)
         val g = noise(x / 37f, z / 37f)
         if (wd < 12f && h < 1.2f) return if (noise(x / 160f, z / 160f) > 0.66f) 0xFF8D8A80.toInt() else 0xFFE4E2DA.toInt()
-        if (ny < 0.74f) return if (g > 0.5f) 0xFF83807A.toInt() else 0xFF736E66.toInt()
+        if (ny < 0.74f) return if (g > 0.5f) 0xFFB6B2AA.toInt() else 0xFFA39C90.toInt()
         if (h > 115f) return 0xFFE9EDF0.toInt()
-        if (h > 75f) return if (g > 0.5f) 0xFF9B968A.toInt() else 0xFF88857C.toInt()
-        if (ny < 0.85f && h > 8f) return 0xFF8A8264.toInt()
+        if (h > 75f) return if (g > 0.5f) 0xFFC4BFB2.toInt() else 0xFFB0ACA2.toInt()
+        if (ny < 0.85f && h > 8f) return 0xFFA89E80.toInt()
         val f = fieldAt(x, z)
         if (f >= 0) {
             val stripe = (((x + z * 0.15f) / 9f).toInt() and 1) == 0

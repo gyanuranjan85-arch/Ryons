@@ -107,10 +107,10 @@ class ProceduralTextures(private val texScale: Int = 1) {
         pbrGrass = register(reservePbr(Color.rgb(72, 114, 54), 0.92f, 0.0f, 0.85f, 0.35f, 0.0f))
         grass = pbrGrass.albedoId
 
-        pbrRock = register(reservePbr(Color.rgb(112, 116, 122), 0.88f, 0.0f, 1.15f, 0.55f, 0.0f))
+        pbrRock = register(reservePbr(Color.rgb(124, 122, 118), 0.90f, 0.0f, 0.45f, 0.55f, 0.0f))
         rock = pbrRock.albedoId
 
-        pbrSoil = register(reservePbr(Color.rgb(194, 174, 138), 0.90f, 0.0f, 0.90f, 0.62f, 0.0f))
+        pbrSoil = register(reservePbr(Color.rgb(170, 158, 138), 0.94f, 0.0f, 0.20f, 0.62f, 0.0f))
         soil = pbrSoil.albedoId
 
         pbrGlassTower = register(reservePbr(Color.rgb(76, 108, 138), 0.10f, 0.45f, 0.95f, 0.18f, 0.85f))
@@ -527,20 +527,20 @@ class ProceduralTextures(private val texScale: Int = 1) {
                 val warp = tileNoise(u, v, 4, 101)
                 val strata = sin((v + warp * 0.22f) * 2f * Math.PI.toFloat() * 6f) * 0.5f + 0.5f
                 val crag = 1f - abs(tileFbm2(u + warp * 0.1f, v, 8, 131) - 0.5f) * 2f
-                val height = (strata * 0.34f + crag * 0.66f).coerceIn(0f, 1f)
+                val height = (strata * 0.12f + crag * 0.58f + tileNoise(u, v, 40, 151) * 0.30f).coerceIn(0f, 1f)
                 h[rOff + x] = height
                 val base = 88f + height * 68f + (warp - 0.5f) * 26f
                 val moss = ((1f - crag) * 0.7f - 0.35f).coerceIn(0f, 0.42f)
                 albedo[rOff + x] = Color.rgb(
                     (base * (1f - moss * 0.4f) + moss * 42f).coerceIn(40f, 190f).toInt(),
                     (base * (1f - moss * 0.15f) + moss * 68f).coerceIn(42f, 192f).toInt(),
-                    ((base + 6f) * (1f - moss * 0.45f) + moss * 34f).coerceIn(44f, 198f).toInt()
+                    ((base - 2f) * (1f - moss * 0.45f) + moss * 34f).coerceIn(44f, 198f).toInt()
                 )
                 orm[rOff + x] = packOrm(0.36f + crag * 0.50f + strata * 0.14f, 0.82f + (1f - crag) * 0.14f, 0f)
             }
         }
         replaceRgba(set.albedoId, albedo, size)
-        uploadNormalFromHeight(set.normalId, h, size, 3.0f)
+        uploadNormalFromHeight(set.normalId, h, size, 1.4f)
         replaceRgba(set.ormId, orm, size)
     }
 
@@ -548,25 +548,22 @@ class ProceduralTextures(private val texScale: Int = 1) {
         val albedo = IntArray(size * size)
         val orm = IntArray(size * size)
         val h = FloatArray(size * size)
+        // Packed earth: fine grit and small pebbles, no large shapes that would read as ripples.
         for (y in 0 until size) {
             val v = y.toFloat() / size
             val rOff = y * size
             for (x in 0 until size) {
                 val u = x.toFloat() / size
-                val grit = tileFbm2(u, v, 16, 179)
-                val ripple = sin((u * 5f + grit * 0.9f) * 2f * Math.PI.toFloat()) * 0.5f + 0.5f
-                val height = (ripple * 0.38f + grit * 0.62f).coerceIn(0f, 1f)
-                h[rOff + x] = height
-                albedo[rOff + x] = Color.rgb(
-                    (182f + grit * 42f - (1f - ripple) * 16f).coerceIn(120f, 238f).toInt(),
-                    (162f + grit * 38f - (1f - ripple) * 14f).coerceIn(104f, 220f).toInt(),
-                    (128f + grit * 30f - (1f - ripple) * 12f).coerceIn(78f, 185f).toInt()
-                )
-                orm[rOff + x] = packOrm(0.58f + height * 0.42f, 0.86f + (1f - grit) * 0.10f, 0f)
+                val grit = tileNoise(u, v, 40, 179)
+                val pebble = tileNoise(u, v, 96, 181)
+                h[rOff + x] = grit * 0.4f + pebble * 0.6f
+                val d = (grit - 0.5f) * 20f + (pebble - 0.5f) * 34f
+                albedo[rOff + x] = Color.rgb((172f + d).toInt().coerceIn(120, 220), (162f + d).toInt().coerceIn(112, 208), (144f + d).toInt().coerceIn(98, 190))
+                orm[rOff + x] = packOrm(0.94f, 0.95f, 0f)
             }
         }
         replaceRgba(set.albedoId, albedo, size)
-        uploadNormalFromHeight(set.normalId, h, size, 2.0f)
+        uploadNormalFromHeight(set.normalId, h, size, 0.6f)
         replaceRgba(set.ormId, orm, size)
     }
 
