@@ -1,0 +1,26 @@
+12-28 08:52:35.324  1849  1849 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-28 08:52:35.333  1849  1849 I AndroidRuntime: Using default boot image
+12-28 08:52:35.333  1849  1849 I AndroidRuntime: Leaving lock profiling enabled
+12-28 08:52:35.521  1849  1849 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-28 08:52:35.531  1849  1849 D AndroidRuntime: Shutting down VM
+12-28 08:52:43.012  2353  2367 I io.ryons.xqmzr: Compiler allocated 6715KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:53:01.073  2353  2367 I io.ryons.xqmzr: Compiler allocated 6358KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:53:19.397  2474  2485 I io.ryons.xqmzr: Compiler allocated 6715KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:53:44.201  2474  2485 I io.ryons.xqmzr: Compiler allocated 6358KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:54:05.316  2553  2564 I io.ryons.xqmzr: Compiler allocated 6662KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:54:26.128  2553  2564 I io.ryons.xqmzr: Compiler allocated 6358KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:54:51.825  2617  2628 I io.ryons.xqmzr: Compiler allocated 6662KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:55:12.228  2617  2628 I io.ryons.xqmzr: Compiler allocated 6358KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:55:38.175  2676  2687 I io.ryons.xqmzr: Compiler allocated 6662KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:55:57.012  2676  2687 I io.ryons.xqmzr: Compiler allocated 6358KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:56:18.990   506   593 W InputDispatcher: channel '92b350d com.aistudio.ryons.xqmzrk/com.example.MainActivity (server)' ~ Consumer closed input channel or an error occurred.  events=0x9
+12-28 08:56:24.086  2743  2754 I io.ryons.xqmzr: Compiler allocated 6662KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:56:35.583  2743  2754 I io.ryons.xqmzr: Compiler allocated 6358KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:57:05.457  2803  2814 I io.ryons.xqmzr: Compiler allocated 6662KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:57:29.699  2803  2814 I io.ryons.xqmzr: Compiler allocated 6358KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:57:51.878  2865  2876 I io.ryons.xqmzr: Compiler allocated 6662KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:58:08.701  2865  2876 I io.ryons.xqmzr: Compiler allocated 6358KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:58:33.671  2922  2933 I io.ryons.xqmzr: Compiler allocated 6662KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:58:51.608  2922  2933 I io.ryons.xqmzr: Compiler allocated 6358KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:59:21.013  2980  2991 I io.ryons.xqmzr: Compiler allocated 6662KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
+12-28 08:59:35.777  2980  2991 I io.ryons.xqmzr: Compiler allocated 6358KB to compile void com.example.game.engine.RyonsRenderer.onDrawFrame(javax.microedition.khronos.opengles.GL10)
